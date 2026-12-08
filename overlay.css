@@ -352,8 +352,11 @@
   font-size: 18px !important;
 }
 
-/* "Save as GIF" after a burst, in the QR code panel's frame: delay, size, loop and progress. */
+/* "Save as GIF" after a burst, in the QR code panel's frame but at the bottom, so a QR code or a
+   colour read meanwhile does not cover it: delay, size, loop and progress. */
 #region-snap-root .region-snap-gif {
+  top: auto !important;
+  bottom: 16px !important;
   width: min(320px, calc(100vw - 32px)) !important;
 }
 

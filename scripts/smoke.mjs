@@ -794,7 +794,18 @@ try {
       return canvas.toDataURL("image/png");
     };
   })()`);
-  await storeSettings({ burstCount: 3, burstInterval: 1, defaultAction: "copy", watchLimit: 5 });
+  // The beautify frame is on for the burst: the shots are framed, the GIF's frames are not.
+  await storeSettings({
+    burstCount: 3,
+    burstInterval: 1,
+    defaultAction: "copy",
+    watchLimit: 5,
+    frame: true,
+  });
+  const regionSize = (await targetPage.locator(".region-snap-size").innerText())
+    .split(/\D+/)
+    .filter(Boolean)
+    .map(Number);
   await targetPage.locator(".region-snap-burst").click();
   await targetPage.locator('#region-snap-root[data-run="burst"]').waitFor();
   assert.equal(await targetPage.locator(".region-snap-burst").getAttribute("aria-pressed"), "true");
@@ -827,7 +838,7 @@ try {
     "50%",
   ]);
   assert.match(await gifPanel.locator(".region-snap-gif-note").innerText(), /overlayGifEstimate/);
-  const shotSize = await targetPage.evaluate(
+  const framedSize = await targetPage.evaluate(
     async (data) => {
       const bytes = Uint8Array.from(globalThis.atob(data), (character) => character.charCodeAt(0));
       const bitmap = await globalThis.createImageBitmap(new globalThis.Blob([bytes]));
@@ -874,13 +885,71 @@ try {
   }, gifBytes.toString("base64"));
   assert.equal(decodedGif.frameCount, 3, "one GIF frame per burst shot");
   assert.equal(decodedGif.repetitionCount, Infinity, "the GIF loops forever");
+  assert.ok(framedSize.width > regionSize[0], "the saved shots carry the beautify frame");
   for (const [index, frame] of decodedGif.frames.entries()) {
-    assert.equal(frame.width, Math.round(shotSize.width / 2), "50% halves the width");
-    assert.equal(frame.height, Math.round(shotSize.height / 2), "50% halves the height");
+    assert.equal(frame.width, Math.round(regionSize[0] / 2), "50% of the unframed width");
+    assert.equal(frame.height, Math.round(regionSize[1] / 2), "50% of the unframed height");
     assert.equal(frame.duration, 250_000, "the edited delay, in microseconds");
     assert.deepEqual(frame.middle, [...burstColours[index], 255], "frames keep the shot order");
-    assert.equal(frame.cornerAlpha, 0, "the cut corners stay see-through");
+    // With the frame on, the shot under it is cut square: the frame, not the GIF, rounds it.
+    assert.equal(frame.cornerAlpha, 255, "the GIF frame is the plain, square shot");
   }
+  await storeSettings({ burstCount: 3, burstInterval: 1, defaultAction: "copy", watchLimit: 5 });
+
+  // Chromium's decoder also reads what a three-colour burst never reaches: 12-bit codes and
+  // tables that fill and clear mid-frame (a noisy frame of 200 exact colours, checked pixel by
+  // pixel), and a median-cut frame of far more than 256 colours.
+  const largeCheck = await evaluateIsolated(
+    `(async () => {
+      const size = 320;
+      const noisy = new Uint8ClampedArray(size * size * 4);
+      const gradient = new Uint8ClampedArray(size * size * 4);
+      let state = 11;
+      for (let pixel = 0; pixel < size * size; pixel += 1) {
+        state = (state * 1103515245 + 12345) & 0x7fffffff;
+        const choice = (state >>> 12) % 200;
+        noisy.set([(choice * 37) & 255, (choice * 91) & 255, (choice * 53) & 255, 255], pixel * 4);
+        const x = pixel % size;
+        const y = Math.floor(pixel / size);
+        gradient.set([x & 255, y & 255, (x * y) & 255, 255], pixel * 4);
+      }
+      const encoder = globalThis.RegionSnapGif.createEncoder({ width: size, height: size });
+      encoder.addFrame(noisy, 100);
+      encoder.addFrame(gradient, 100);
+      const decoder = new ImageDecoder({ data: encoder.finish(), type: "image/gif" });
+      await decoder.completed;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      const read = async (frameIndex) => {
+        const { image } = await decoder.decode({ frameIndex });
+        const shape = [image.displayWidth, image.displayHeight];
+        context.clearRect(0, 0, size, size);
+        context.drawImage(image, 0, 0);
+        image.close();
+        return { shape, data: context.getImageData(0, 0, size, size).data };
+      };
+      const first = await read(0);
+      let mismatches = 0;
+      for (let at = 0; at < noisy.length; at += 1) if (first.data[at] !== noisy[at]) mismatches += 1;
+      const second = await read(1);
+      return JSON.stringify({
+        frames: decoder.tracks.selectedTrack.frameCount,
+        mismatches,
+        shapes: [first.shape, second.shape],
+      });
+    })()`,
+    true,
+  );
+  assert.deepEqual(JSON.parse(largeCheck.result.value), {
+    frames: 2,
+    mismatches: 0,
+    shapes: [
+      [320, 320],
+      [320, 320],
+    ],
+  });
 
   // Capture on change: a change inside the region is saved once it settles, a quick run of
   // changes is saved once, changes elsewhere are not, and it stops by itself at the limit.
