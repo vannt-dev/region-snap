@@ -565,6 +565,54 @@ try {
   assert.deepEqual(clipboardTypes, ["image/png"]);
   assert.equal(downloadCount, downloadsBeforeCopy, "a successful copy must not also download");
 
+  // Eyedropper: a click reads the colour of the screenshot's pixel under it, shows its HEX and
+  // rgb() and copies the HEX. It draws nothing, Esc puts it down, and I takes it up from the grip.
+  const pickedHex = targetPage.locator(".region-snap-picked-hex");
+  const readPickedColor = () =>
+    targetPage.evaluate(() => globalThis.navigator.clipboard.readText());
+  const splitX = Math.round(at(0.5, 0).x);
+  await evaluateIsolated(`(() => {
+    const canvas = globalThis.document.createElement("canvas");
+    canvas.width = ${viewport.width};
+    canvas.height = ${viewport.height};
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#123456";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#abcdef";
+    context.fillRect(${splitX}, 0, canvas.width - ${splitX}, canvas.height);
+    globalThis.__captureDataUrl = canvas.toDataURL("image/png");
+  })()`);
+  await tool("eyedropper").click();
+  assert.equal(await root.getAttribute("data-tool"), "eyedropper");
+  assert.equal(
+    await targetPage.locator(".region-snap-colors").isVisible(),
+    false,
+    "the eyedropper takes no mark colour",
+  );
+  await click(at(0.25, 0.5));
+  await pickedHex.filter({ hasText: "#123456" }).waitFor();
+  assert.equal(await targetPage.locator(".region-snap-picked-rgb").innerText(), "rgb(18, 52, 86)");
+  await targetPage.locator(".region-snap-toast", { hasText: "overlayColorCopied" }).waitFor();
+  assert.equal(await readPickedColor(), "#123456", "the HEX is copied by the click");
+  await click(at(0.75, 0.5));
+  await pickedHex.filter({ hasText: "#abcdef" }).waitFor();
+  assert.equal(await targetPage.locator(".region-snap-picked").count(), 1, "one panel at a time");
+  await targetPage.locator(".region-snap-picked-copy-rgb").click();
+  await targetPage.waitForFunction(
+    async () => (await globalThis.navigator.clipboard.readText()) === "rgb(171, 205, 239)",
+  );
+  assert.equal(await targetPage.locator(".region-snap-undo").isDisabled(), true, "no mark made");
+  await targetPage.keyboard.press("Escape");
+  assert.equal(await root.getAttribute("data-tool"), "none");
+  assert.equal(await targetPage.locator(".region-snap-picked").count(), 0, "Esc closes the panel");
+  assert.equal(await root.getAttribute("data-mode"), "locked", "Esc only puts the tool down");
+  await targetPage.locator(".region-snap-grip").focus();
+  await targetPage.keyboard.press("i");
+  assert.equal(await root.getAttribute("data-tool"), "eyedropper", "I takes up the eyedropper");
+  await targetPage.keyboard.press("i");
+  assert.equal(await root.getAttribute("data-tool"), "none", "and I puts it down again");
+  await evaluateIsolated("globalThis.__captureDataUrl = null");
+
   // Stored settings drive the format, the corners, the file name and the default action.
   const storeSettings = (settings) =>
     evaluateIsolated(`
@@ -1543,6 +1591,13 @@ try {
   await editor.mouse.move(imageAt(0.75, 0.75).x, imageAt(0.75, 0.75).y, { steps: 4 });
   await editor.mouse.up();
   assert.equal(await editor.locator(".region-snap-mark-svg rect").count(), 1);
+  // The eyedropper reads the opened image itself, not the marks over it: white under the box.
+  await editor.locator('.region-snap-tool[data-tool="eyedropper"]').click();
+  await editor.mouse.click(imageAt(0.25, 0.5).x, imageAt(0.25, 0.5).y);
+  await editor.locator(".region-snap-picked-hex", { hasText: "#ffffff" }).waitFor();
+  await editor.keyboard.press("Escape");
+  assert.equal(await editorRoot.getAttribute("data-tool"), "none");
+  assert.equal(await editor.locator(".region-snap-picked").count(), 0);
   const editorDownload = editor.waitForEvent("download");
   await editor.locator(".region-snap-capture").click();
   const savedImage = await editor.evaluate(

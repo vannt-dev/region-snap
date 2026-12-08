@@ -343,6 +343,43 @@
   font-size: 18px !important;
 }
 
+/* The colour the eyedropper read, in the QR code panel's frame: a swatch, its HEX and rgb(). */
+#region-snap-root .region-snap-picked {
+  width: min(300px, calc(100vw - 32px)) !important;
+}
+
+#region-snap-root .region-snap-picked-body {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin-top: 8px !important;
+}
+
+#region-snap-root .region-snap-picked-swatch {
+  flex: none !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 8px !important;
+  background: var(--rs-picked, transparent) !important;
+  box-shadow: inset 0 0 0 1px rgba(248, 250, 252, 0.35) !important;
+}
+
+#region-snap-root .region-snap-picked-values {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+#region-snap-root .region-snap-picked-values code {
+  color: #f8fafc !important;
+  font:
+    600 13px/1.45 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace !important;
+  user-select: text !important;
+}
+
 /* The hidden field Copy text writes through when the page has no async clipboard. */
 #region-snap-root .region-snap-clipboard {
   position: fixed !important;
@@ -532,7 +569,8 @@
   cursor: default !important;
 }
 
-/* The colours show while a tool that uses one is held; a hidden area has none. */
+/* The colours show while a tool that uses one is held; a hidden area and the eyedropper have
+   none. */
 #region-snap-root .region-snap-colors {
   display: none !important;
   align-items: center !important;
@@ -540,7 +578,9 @@
   padding: 0 4px !important;
 }
 
-#region-snap-root[data-mode="locked"]:not([data-tool="none"]):not([data-tool="hide"])
+#region-snap-root[data-mode="locked"]:not([data-tool="none"]):not([data-tool="hide"]):not(
+    [data-tool="eyedropper"]
+  )
   .region-snap-colors {
   display: inline-flex !important;
 }

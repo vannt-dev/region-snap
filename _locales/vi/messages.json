@@ -61,6 +61,18 @@
   "overlayToolHide": { "message": "Che một vùng" },
   "overlayToolText": { "message": "Thêm chữ" },
   "overlayToolStep": { "message": "Đánh số các bước" },
+  "overlayToolEyedropper": { "message": "Lấy màu (I)" },
+  "overlayEyedropperHint": {
+    "message": "Bấm vào ảnh chụp để đọc màu; mã HEX được sao chép. Esc để cất ống hút màu."
+  },
+  "overlayColorTitle": { "message": "Màu" },
+  "overlayCopyHex": { "message": "Chép HEX" },
+  "overlayCopyRgb": { "message": "Chép rgb()" },
+  "overlayColorCopied": {
+    "message": "Đã sao chép $COLOR$",
+    "placeholders": { "color": { "content": "$1" } }
+  },
+  "overlayColorReadError": { "message": "Không đọc được màu ở chỗ đó." },
   "overlayTextSize": {
     "message": "Cỡ chữ: $SIZE$",
     "placeholders": { "size": { "content": "$1" } }

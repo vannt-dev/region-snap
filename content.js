@@ -83,6 +83,8 @@
   let imageSource = null;
   // The panel that shows a decoded QR code, while it is open.
   let qrPanel = null;
+  // The panel that shows the colour the eyedropper last read, while the eyedropper is held.
+  let colorPanel = null;
 
   let root;
   let dim;
@@ -103,7 +105,18 @@
   const handles = {};
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const TOOL_GLYPHS = { arrow: "↗", box: "▢", highlight: "▬", hide: "▒", text: "T", step: "①" };
+  const { EYEDROPPER } = Annotations;
+  // The marking tools, then the eyedropper, which reads a colour instead of drawing.
+  const OVERLAY_TOOLS = Object.freeze([...Annotations.TOOLS, EYEDROPPER]);
+  const TOOL_GLYPHS = {
+    arrow: "↗",
+    box: "▢",
+    highlight: "▬",
+    hide: "▒",
+    text: "T",
+    step: "①",
+    [EYEDROPPER]: "⌖",
+  };
   const TOOL_LABELS = {
     arrow: "overlayToolArrow",
     box: "overlayToolBox",
@@ -111,8 +124,13 @@
     hide: "overlayToolHide",
     text: "overlayToolText",
     step: "overlayToolStep",
+    [EYEDROPPER]: "overlayToolEyedropper",
   };
-  const TOOL_HINTS = { text: "overlayTextHint", step: "overlayStepHint" };
+  const TOOL_HINTS = {
+    text: "overlayTextHint",
+    step: "overlayStepHint",
+    [EYEDROPPER]: "overlayEyedropperHint",
+  };
   const COLOR_LABELS = {
     red: "overlayColorRed",
     yellow: "overlayColorYellow",
@@ -129,8 +147,8 @@
   // A press that travels less than this is a click on a note, not a drag of it.
   const CLICK_SLOP = 3;
   // About the widest the toolbar gets: with a tool held it also shows the mark colours
-  // (measured at 1116 px in Chromium on Windows).
-  const TOOLBAR_WIDTH = 1120;
+  // (measured at 1116 px in Chromium on Windows, before the eyedropper's 28 px button and gap).
+  const TOOLBAR_WIDTH = 1152;
   // Capture on change waits for the region to be still this long, but never longer than the
   // second value after the first change, so content that never settles is still captured.
   const WATCH_QUIET_MS = 400;
@@ -183,7 +201,7 @@
     toolbar.innerHTML = `
       <button class="region-snap-grip" type="button" title="${t("overlayMove")}" aria-label="${t("overlayMove")}">⠿</button>
       <span class="region-snap-size" aria-live="polite"></span>
-      ${Annotations.TOOLS.map(
+      ${OVERLAY_TOOLS.map(
         (tool) =>
           `<button class="region-snap-tool" type="button" data-tool="${tool}" aria-pressed="false" title="${t(TOOL_LABELS[tool])}" aria-label="${t(TOOL_LABELS[tool])}">${TOOL_GLYPHS[tool]}</button>`,
       ).join("")}
@@ -313,7 +331,7 @@
     root?.remove();
     root = dim = border = toolbar = gripButton = sizeLabel = toast = null;
     markLayer = markSurface = markSvg = undoButton = textSizeButton = colorGroup = null;
-    burstButton = watchButton = runLabel = qrPanel = null;
+    burstButton = watchButton = runLabel = qrPanel = colorPanel = null;
     editor = null;
     textDrag = null;
     for (const position of Object.keys(handles)) delete handles[position];
@@ -662,8 +680,9 @@
   // With a tool chosen the region takes the pointer so a drag draws; with none it lets the
   // page through again, which is what a locked region normally does.
   function setTool(tool) {
-    activeTool = Annotations.TOOLS.includes(tool) ? tool : null;
+    activeTool = OVERLAY_TOOLS.includes(tool) ? tool : null;
     if (activeTool !== "text") commitEditor();
+    if (activeTool !== EYEDROPPER) closeColorPanel();
     if (!root) return;
     root.dataset.tool = activeTool || "none";
     for (const button of toolbar.querySelectorAll(".region-snap-tool")) {
@@ -699,6 +718,11 @@
     // A press inside the note being typed belongs to the textarea: it moves the caret.
     if (editor && event.target === editor.element) return;
     stopPageEvent(event);
+    // The eyedropper reads the colour where it is pressed; it draws nothing.
+    if (activeTool === EYEDROPPER) {
+      pickColor({ x: event.clientX, y: event.clientY });
+      return;
+    }
     markStart = { x: event.clientX, y: event.clientY };
     draftMark = null;
     textDrag = null;
@@ -1115,6 +1139,21 @@
       event.stopImmediatePropagation();
       if (event.shiftKey) copyImageText();
       else copyRegionText();
+      return;
+    }
+    // I takes up the eyedropper, or puts it down, from the grip like T.
+    if (
+      event.key.toLowerCase() === "i" &&
+      state === STATE.LOCKED &&
+      event.target === gripButton &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      !event.metaKey &&
+      !event.shiftKey
+    ) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      setTool(activeTool === EYEDROPPER ? null : EYEDROPPER);
       return;
     }
     // Q reads a QR code in the region, from the grip like T.
@@ -1784,6 +1823,137 @@
         showToast(error?.message || t("errorReadQr"), "error");
       }
       console.error("Region Snap QR code reading failed:", error);
+      return false;
+    } finally {
+      if (captureSession === sessionId) capturing = false;
+    }
+  }
+
+  function closeColorPanel() {
+    colorPanel?.remove();
+    colorPanel = null;
+  }
+
+  async function copyColorText(text) {
+    if (await writeClipboardText(text)) {
+      if (root) showToast(t("overlayColorCopied", [text]), "success");
+      return true;
+    }
+    if (root) showToast(t("overlayCopyTextFailed"), "error");
+    return false;
+  }
+
+  // Shows the colour read: a swatch, its HEX and its rgb(), each with a copy button. It looks
+  // like the QR code panel and takes its place. The focus stays where it was, so the next click
+  // reads the next colour and Esc still puts the eyedropper down.
+  function showColorPanel(color) {
+    closeColorPanel();
+    closeQrPanel();
+    const hex = Annotations.hexColor(color);
+    const rgb = Annotations.rgbColor(color);
+    const panel = document.createElement("div");
+    panel.className = "region-snap-qr region-snap-picked";
+    panel.setAttribute("role", "group");
+    panel.setAttribute("aria-label", t("overlayColorTitle"));
+
+    const head = document.createElement("div");
+    head.className = "region-snap-qr-head";
+    const title = document.createElement("strong");
+    title.textContent = t("overlayColorTitle");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "region-snap-qr-close";
+    close.title = t("overlayQrClose");
+    close.setAttribute("aria-label", t("overlayQrClose"));
+    close.textContent = "×";
+    head.append(title, close);
+
+    const body = document.createElement("div");
+    body.className = "region-snap-picked-body";
+    const swatch = document.createElement("span");
+    swatch.className = "region-snap-picked-swatch";
+    // Set here rather than in the markup, which a page's style policy may refuse.
+    swatch.style.setProperty("--rs-picked", rgb);
+    const values = document.createElement("span");
+    values.className = "region-snap-picked-values";
+    const hexValue = document.createElement("code");
+    hexValue.className = "region-snap-picked-hex";
+    hexValue.textContent = hex;
+    const rgbValue = document.createElement("code");
+    rgbValue.className = "region-snap-picked-rgb";
+    rgbValue.textContent = rgb;
+    values.append(hexValue, rgbValue);
+    body.append(swatch, values);
+
+    const actions = document.createElement("div");
+    actions.className = "region-snap-qr-actions";
+    const copyHex = document.createElement("button");
+    copyHex.type = "button";
+    copyHex.className = "region-snap-picked-copy-hex";
+    copyHex.textContent = t("overlayCopyHex");
+    const copyRgb = document.createElement("button");
+    copyRgb.type = "button";
+    copyRgb.className = "region-snap-picked-copy-rgb";
+    copyRgb.textContent = t("overlayCopyRgb");
+    actions.append(copyHex, copyRgb);
+    panel.append(head, body, actions);
+
+    close.addEventListener("click", (event) => {
+      if (event.isTrusted) closeColorPanel();
+    });
+    copyHex.addEventListener("click", (event) => {
+      if (event.isTrusted) copyColorText(hex);
+    });
+    copyRgb.addEventListener("click", (event) => {
+      if (event.isTrusted) copyColorText(rgb);
+    });
+    root.appendChild(panel);
+    colorPanel = panel;
+  }
+
+  // The colour of the screenshot's pixel under `point`, read from the captured image: the page
+  // as it is shot (overlay and marks hidden), or the opened image. Null off the image.
+  function readPixel(image, point, box) {
+    const pixel = Annotations.imagePixel(point, box, {
+      width: image.naturalWidth,
+      height: image.naturalHeight,
+    });
+    if (!pixel) return null;
+    const canvas = createScratchCanvas(1, 1);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error(t("overlayCanvasError"));
+    try {
+      context.drawImage(image, pixel.x, pixel.y, 1, 1, 0, 0, 1, 1);
+      return Annotations.pixelColor(context.getImageData(0, 0, 1, 1), 0, 0);
+    } finally {
+      canvas.width = 1;
+      canvas.height = 1;
+    }
+  }
+
+  // Reads the colour under a click from a fresh screenshot of the region, shows it, and copies
+  // its HEX. A click while a shot is still being read is ignored: Chrome allows two a second.
+  async function pickColor(point) {
+    if (state !== STATE.LOCKED || !rect || capturing) return false;
+    capturing = true;
+    const captureSession = sessionId;
+    const box = { ...rect };
+    try {
+      const dataUrl = await plainRegionDataUrl(captureSession);
+      if (!dataUrl) return false;
+      const image = await loadImage(dataUrl);
+      if (captureSession !== sessionId || activeTool !== EYEDROPPER) return false;
+      const color = readPixel(image, point, box);
+      if (!color) throw new Error(t("overlayColorReadError"));
+      showColorPanel(color);
+      await copyColorText(Annotations.hexColor(color));
+      return true;
+    } catch (error) {
+      if (root && captureSession === sessionId) {
+        root.dataset.capturing = "false";
+        showToast(error?.message || t("overlayColorReadError"), "error");
+      }
+      console.error("Region Snap could not read the colour:", error);
       return false;
     } finally {
       if (captureSession === sessionId) capturing = false;
