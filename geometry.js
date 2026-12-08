@@ -298,14 +298,49 @@
     return inside ? fitRectToBounds(rect, viewport) : null;
   }
 
+  // The beautify frame's soft shadow, in CSS pixels: a blur, and a drop that puts it below.
+  const FRAME_SHADOW = Object.freeze({ blur: 24, offsetY: 8, color: "rgba(15, 23, 42, 0.35)" });
+
+  // Where an image goes when it is framed: the canvas grows by the padding on every side and the
+  // image sits in the middle, its corners rounded. `frame` is in CSS pixels (padding, radius,
+  // shadow on or off) and `scale` is the image's pixels per CSS pixel, so a frame looks the same
+  // on any display. Null when there is no image or the framed one would not fit a canvas: the
+  // image is then exported without a frame.
+  function frameLayout(image, frame, scale) {
+    if (!image || !frame || !(scale > 0)) return null;
+    if (!(image.width >= 1 && image.height >= 1)) return null;
+    const padding = Math.max(0, Math.round(frame.padding * scale));
+    const width = image.width + padding * 2;
+    const height = image.height + padding * 2;
+    if (!fitsCanvas({ width, height })) return null;
+    return {
+      width,
+      height,
+      image: { x: padding, y: padding, width: image.width, height: image.height },
+      radius: Math.min(
+        Math.max(0, Math.round(frame.radius * scale)),
+        Math.floor(Math.min(image.width, image.height) / 2),
+      ),
+      shadow: frame.shadow
+        ? {
+            blur: Math.round(FRAME_SHADOW.blur * scale),
+            offsetY: Math.round(FRAME_SHADOW.offsetY * scale),
+            color: FRAME_SHADOW.color,
+          }
+        : null,
+    };
+  }
+
   const api = Object.freeze({
     CANVAS_LIMITS,
+    FRAME_SHADOW,
     boxCenterInRect,
     canScrollY,
     clamp,
     fitImage,
     fitRectToBounds,
     fitsCanvas,
+    frameLayout,
     getCropMetrics,
     moveRectTo,
     planFullPage,

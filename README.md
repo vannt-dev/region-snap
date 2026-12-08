@@ -118,6 +118,12 @@ flowchart TB
 - A settings page (popup → **Settings**) chooses the image format (PNG, JPEG or WebP), turns the
   rounded corners off, sets the file name prefix, and makes `Enter` and the shortcut copy instead of
   download.
+- A **beautify frame** (settings, off by default) puts every saved or copied image on a padded
+  background before it is saved or copied, like ShareX's "beautify": a solid colour of your choice
+  or one of four gradients (Ocean, Sunset, Mint, Dusk), 16 to 64 px of padding, rounded corners
+  (0 to 24 px, in place of the corners setting) and an optional soft shadow. It applies to
+  regions, full pages, scrolling captures, bursts and images marked in the editor, scaled to the
+  image's own pixels; reading text, QR codes and colours still uses the plain image.
 - While a move handle `⠿` is focused, use arrow keys to nudge it; hold `Shift` to move 10 px.
 - Crops against the real screenshot dimensions so zoom and display scaling stay accurate.
 - Saves PNG by default with 12 px rounded, transparent corners; the format and the corners can be

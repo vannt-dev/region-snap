@@ -2,6 +2,7 @@
 const {
   DEFAULT_SETTINGS,
   FILE_NAME_PREFIX_MAX_LENGTH,
+  FRAME_GRADIENTS,
   SETTINGS_KEY,
   buildFileName,
   normalizeSettings,
@@ -23,6 +24,17 @@ function localizeDocument() {
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     element.textContent = t(element.dataset.i18n);
   });
+  document.querySelectorAll("[data-i18n-label]").forEach((element) => {
+    element.setAttribute("aria-label", t(element.dataset.i18nLabel));
+  });
+}
+
+// Each gradient choice shows a sample of the gradient the frame draws.
+function paintFrameSwatches() {
+  document.querySelectorAll(".frame-swatch").forEach((swatch) => {
+    const stops = FRAME_GRADIENTS[swatch.dataset.gradient] || [];
+    swatch.style.background = `linear-gradient(135deg, ${stops.join(", ")})`;
+  });
 }
 
 function readForm() {
@@ -33,6 +45,12 @@ function readForm() {
     defaultAction: form.elements.defaultAction.value,
     fileNamePrefix: prefixInput.value,
     format: form.elements.format.value,
+    frame: form.elements.frame.checked,
+    frameBackground: form.elements.frameBackground.value,
+    frameColor: form.elements.frameColor.value,
+    framePadding: Number(form.elements.framePadding.value),
+    frameRadius: Number(form.elements.frameRadius.value),
+    frameShadow: form.elements.frameShadow.checked,
     roundedCorners: form.elements.roundedCorners.checked,
     watchLimit: Number(form.elements.watchLimit.value),
   });
@@ -46,6 +64,12 @@ function fillForm(settings) {
   form.elements.defaultAction.value = settings.defaultAction;
   form.elements.format.value = settings.format;
   form.elements.roundedCorners.checked = settings.roundedCorners;
+  form.elements.frame.checked = settings.frame;
+  form.elements.frameBackground.value = settings.frameBackground;
+  form.elements.frameColor.value = settings.frameColor;
+  form.elements.framePadding.value = String(settings.framePadding);
+  form.elements.frameRadius.value = String(settings.frameRadius);
+  form.elements.frameShadow.checked = settings.frameShadow;
   prefixInput.value = settings.fileNamePrefix;
   showExample(settings);
 }
@@ -92,6 +116,10 @@ form.addEventListener("change", () => {
   save(settings);
 });
 prefixInput.addEventListener("input", () => showExample(readForm()));
+// Picking a colour picks the solid background it is for; the change that follows saves both.
+form.elements.frameColor.addEventListener("input", () => {
+  form.elements.frameBackground.value = "solid";
+});
 document.getElementById("reset").addEventListener("click", () => {
   const settings = { ...DEFAULT_SETTINGS };
   fillForm(settings);
@@ -100,4 +128,5 @@ document.getElementById("reset").addEventListener("click", () => {
 
 prefixInput.maxLength = FILE_NAME_PREFIX_MAX_LENGTH;
 localizeDocument();
+paintFrameSwatches();
 load();

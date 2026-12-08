@@ -16,6 +16,7 @@
   }
 
   const {
+    FRAME_GRADIENTS,
     IMAGE_FORMATS,
     HIGHLIGHT_COLOR_KEY,
     MARK_COLOR_KEY,
@@ -1256,6 +1257,72 @@
     context.clip();
   }
 
+  function roundedRectPath(context, x, y, width, height, radius) {
+    context.beginPath();
+    context.roundRect(x, y, width, height, radius);
+  }
+
+  // The beautify frame: the finished image on a padded background (a solid colour or a
+  // gradient), its corners rounded and, if chosen, a soft shadow under it. `scale` is the
+  // image's pixels per CSS pixel. With the frame off, or too large for a canvas, the image is
+  // returned as it is. Never used for the plain images text, QR codes and colours are read from.
+  function frameCanvas(source, settings, scale) {
+    if (!settings.frame) return source;
+    const layout = Geometry.frameLayout(
+      { width: source.width, height: source.height },
+      {
+        padding: settings.framePadding,
+        radius: settings.frameRadius,
+        shadow: settings.frameShadow,
+      },
+      scale,
+    );
+    if (!layout) return source;
+    const canvas = createScratchCanvas(layout.width, layout.height);
+    const context = canvas.getContext("2d");
+    if (!context) return source;
+    const stops = FRAME_GRADIENTS[settings.frameBackground];
+    if (stops) {
+      const gradient = context.createLinearGradient(0, 0, layout.width, layout.height);
+      stops.forEach((color, index) => gradient.addColorStop(index / (stops.length - 1), color));
+      context.fillStyle = gradient;
+    } else {
+      context.fillStyle = settings.frameColor;
+    }
+    context.fillRect(0, 0, layout.width, layout.height);
+    const { x, y, width, height } = layout.image;
+    if (layout.shadow) {
+      // The shadow is cast by a card under the image; the image then covers the card.
+      context.save();
+      context.shadowColor = layout.shadow.color;
+      context.shadowBlur = layout.shadow.blur;
+      context.shadowOffsetY = layout.shadow.offsetY;
+      context.fillStyle = "#ffffff";
+      roundedRectPath(context, x, y, width, height, layout.radius);
+      context.fill();
+      context.restore();
+    }
+    context.save();
+    roundedRectPath(context, x, y, width, height, layout.radius);
+    context.clip();
+    context.drawImage(source, x, y);
+    context.restore();
+    return canvas;
+  }
+
+  // Encodes an export, framed when the frame is on. Both canvases are emptied afterwards.
+  async function exportBlob(canvas, settings, mime, scale) {
+    const framed = frameCanvas(canvas, settings, scale);
+    try {
+      return await canvasToBlob(framed, mime);
+    } finally {
+      if (framed !== canvas) {
+        framed.width = 1;
+        framed.height = 1;
+      }
+    }
+  }
+
   function downloadBlob(blob, settings, name = buildFileName(settings, new Date())) {
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
@@ -1310,7 +1377,8 @@
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
     }
-    if (settings.roundedCorners) {
+    // A framed image takes the frame's corners instead.
+    if (settings.roundedCorners && !settings.frame) {
       clipRoundedRect(context, canvas.width, canvas.height, CORNER_RADIUS * cornerScale);
     }
 
@@ -1337,7 +1405,7 @@
       createCanvas: createScratchCanvas,
     });
     try {
-      return await canvasToBlob(canvas, mime);
+      return await exportBlob(canvas, settings, mime, cornerScale);
     } finally {
       canvas.width = 1;
       canvas.height = 1;
@@ -1365,7 +1433,8 @@
       createCanvas: createScratchCanvas,
     });
     try {
-      return await canvasToBlob(canvas, mime);
+      // The frame is sized as the image is shown, like the marks.
+      return await exportBlob(canvas, settings, mime, canvas.width / box.width);
     } finally {
       canvas.width = 1;
       canvas.height = 1;
@@ -2128,7 +2197,7 @@
 
       layout.restore();
       scrollBack();
-      const blob = await canvasToBlob(canvas, mime);
+      const blob = await exportBlob(canvas, settings, mime, scale.y);
       if (stopped()) return false;
       const outcome = await deliver(blob, settings, copy);
       if (root && captureSession === sessionId) {
@@ -2397,7 +2466,7 @@
             context.fillStyle = "#ffffff";
             context.fillRect(0, 0, canvas.width, canvas.height);
           }
-          if (settings.roundedCorners) {
+          if (settings.roundedCorners && !settings.frame) {
             clipRoundedRect(context, canvas.width, canvas.height, CORNER_RADIUS * scale.y);
           }
         }
@@ -2427,7 +2496,7 @@
       });
       layout.restore();
       restoreScroll();
-      const blob = await canvasToBlob(canvas, mime);
+      const blob = await exportBlob(canvas, settings, mime, scale.y);
       if (stopped()) return false;
       const outcome = await deliver(blob, settings, copy);
       if (root && captureSession === sessionId) {

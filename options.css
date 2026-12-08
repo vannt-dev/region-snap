@@ -105,6 +105,21 @@ button:focus-visible {
   gap: 0 18px;
 }
 
+.frame-swatch,
+input[type="color"] {
+  flex: none;
+  width: 22px;
+  height: 16px;
+  border: 1px solid var(--rs-border);
+  border-radius: 4px;
+}
+
+input[type="color"] {
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .group-label {
   margin: 6px 0 0;
   font-size: 12px;

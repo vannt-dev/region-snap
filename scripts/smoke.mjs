@@ -586,6 +586,105 @@ try {
   assert.equal(jpegSignature, "ffd8ff");
   await targetPage.locator(".region-snap-toast", { hasText: "overlaySaved" }).waitFor();
 
+  // The beautify frame: the export sits on a padded background with rounded corners, sized in
+  // CSS pixels like the corners. A white screenshot shows where the image ends.
+  await evaluateIsolated(`(() => {
+    const canvas = globalThis.document.createElement("canvas");
+    canvas.width = ${viewport.width};
+    canvas.height = ${viewport.height};
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    globalThis.__captureDataUrl = canvas.toDataURL("image/png");
+  })()`);
+  const framedShot = async (settings, points) => {
+    await storeSettings({ defaultAction: "download", ...settings });
+    const downloadPromise = targetPage.waitForEvent("download");
+    await targetPage.locator(".region-snap-capture").click();
+    const base64 = (await fs.readFile(await (await downloadPromise).path())).toString("base64");
+    const mime = settings.format === "jpeg" ? "image/jpeg" : "image/png";
+    return targetPage.evaluate(
+      async ({ data, type, probes }) => {
+        const blob = await (await globalThis.fetch(`data:${type};base64,${data}`)).blob();
+        const bitmap = await globalThis.createImageBitmap(blob);
+        const canvas = globalThis.document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext("2d");
+        context.drawImage(bitmap, 0, 0);
+        const result = { width: bitmap.width, height: bitmap.height };
+        for (const [name, [x, y]] of Object.entries(probes)) {
+          const px = x < 0 ? bitmap.width + x : x;
+          const py = y < 0 ? bitmap.height + y : y;
+          result[name] = Array.from(context.getImageData(px, py, 1, 1).data);
+        }
+        return result;
+      },
+      { data: base64, type: mime, probes: points },
+    );
+  };
+  const shotWidth = Math.round(region.width);
+  const shotHeight = Math.round(region.height);
+  const solid = await framedShot(
+    {
+      format: "png",
+      frame: true,
+      frameBackground: "solid",
+      frameColor: "#112233",
+      framePadding: 32,
+      frameRadius: 12,
+      frameShadow: false,
+    },
+    {
+      corner: [0, 0],
+      cutCorner: [33, 33],
+      image: [32 + 6, 32 + Math.round(shotHeight / 2)],
+      centre: [32 + Math.round(shotWidth / 2), 32 + Math.round(shotHeight / 2)],
+      farCorner: [-1, -1],
+    },
+  );
+  assert.equal(solid.width, shotWidth + 64, "the padding is added on both sides");
+  assert.equal(solid.height, shotHeight + 64);
+  assert.deepEqual(solid.corner, [17, 34, 51, 255], "the background is the chosen colour");
+  assert.deepEqual(solid.farCorner, [17, 34, 51, 255]);
+  assert.deepEqual(solid.cutCorner, [17, 34, 51, 255], "the image's corners are rounded");
+  assert.deepEqual(solid.image, [255, 255, 255, 255], "the image sits inside the padding");
+  assert.deepEqual(solid.centre, [255, 255, 255, 255]);
+  const near = (actual, expected, label) =>
+    assert.ok(
+      expected.every((channel, index) => Math.abs(actual[index] - channel) <= 12),
+      `${label}: expected about ${expected}, got ${actual}`,
+    );
+  const gradient = await framedShot(
+    {
+      format: "jpeg",
+      frame: true,
+      frameBackground: "ocean",
+      framePadding: 16,
+      frameRadius: 0,
+      frameShadow: false,
+    },
+    { start: [0, 0], end: [-1, -1], image: [16 + 4, 16 + 4] },
+  );
+  assert.equal(gradient.width, shotWidth + 32);
+  near(gradient.start, [56, 189, 248], "the gradient starts top left");
+  near(gradient.end, [99, 102, 241], "and ends bottom right");
+  near(gradient.image, [255, 255, 255], "square corners leave the image whole");
+  const shadowed = await framedShot(
+    {
+      format: "png",
+      frame: true,
+      frameBackground: "solid",
+      frameColor: "#ffffff",
+      framePadding: 64,
+      frameShadow: true,
+    },
+    { below: [64 + Math.round(shotWidth / 2), 64 + shotHeight + 6], corner: [0, 0] },
+  );
+  assert.ok(shadowed.below[0] < 245, `a soft shadow falls below the image, got ${shadowed.below}`);
+  assert.deepEqual(shadowed.corner, [255, 255, 255, 255], "the shadow fades out in the padding");
+  await evaluateIsolated("globalThis.__captureDataUrl = null");
+
   await storeSettings({ defaultAction: "copy", format: "jpeg" });
   const downloadsBeforeDefaultCopy = downloadCount;
   await evaluateIsolated(
@@ -1677,6 +1776,26 @@ try {
   await options.locator('input[name="burstInterval"][value="2"]').check();
   assert.equal(await options.locator('input[name="watchLimit"][value="10"]').isChecked(), true);
   await options.locator('input[name="watchLimit"][value="25"]').check();
+  assert.equal(
+    await options.locator('input[name="frame"]').isChecked(),
+    false,
+    "no frame by default",
+  );
+  assert.equal(
+    await options.locator('input[name="frameBackground"][value="ocean"]').isChecked(),
+    true,
+  );
+  await options.locator('input[name="frame"]').check();
+  // Choosing a colour chooses the solid background too.
+  await options.locator('input[name="frameColor"]').fill("#112233");
+  assert.equal(
+    await options.locator('input[name="frameBackground"][value="solid"]').isChecked(),
+    true,
+  );
+  await options.locator('input[name="frameBackground"][value="sunset"]').check();
+  await options.locator('input[name="framePadding"][value="48"]').check();
+  await options.locator('input[name="frameRadius"][value="0"]').check();
+  await options.locator('input[name="frameShadow"]').uncheck();
   await options.locator('input[name="fileNamePrefix"]').fill("  my/shot?  ");
   await options.locator('input[name="fileNamePrefix"]').blur();
   await options.locator("#status", { hasText: /\S/ }).waitFor();
@@ -1691,6 +1810,12 @@ try {
     defaultAction: "download",
     fileNamePrefix: "myshot",
     format: "webp",
+    frame: true,
+    frameBackground: "sunset",
+    frameColor: "#112233",
+    framePadding: 48,
+    frameRadius: 0,
+    frameShadow: false,
     roundedCorners: false,
     watchLimit: 25,
   });
@@ -1703,6 +1828,15 @@ try {
   assert.equal(await options.locator('input[name="fileNamePrefix"]').inputValue(), "myshot");
   assert.equal(await options.locator('input[name="captureDelay"][value="5"]').isChecked(), true);
   assert.match(await options.locator("#file-name-example").innerText(), /^myshot-.*\.webp$/);
+  assert.equal(await options.locator('input[name="frame"]').isChecked(), true);
+  assert.equal(
+    await options.locator('input[name="frameBackground"][value="sunset"]').isChecked(),
+    true,
+  );
+  assert.equal(await options.locator('input[name="frameColor"]').inputValue(), "#112233");
+  assert.equal(await options.locator('input[name="framePadding"][value="48"]').isChecked(), true);
+  assert.equal(await options.locator('input[name="frameRadius"][value="0"]').isChecked(), true);
+  assert.equal(await options.locator('input[name="frameShadow"]').isChecked(), false);
   assert.deepEqual(optionsErrors, []);
   await options.close();
 

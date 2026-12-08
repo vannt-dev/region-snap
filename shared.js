@@ -66,6 +66,20 @@
   // Capturing on change stops by itself after this many shots.
   const WATCH_LIMITS = Object.freeze([5, 10, 25, 50]);
 
+  // The beautify frame puts an export on a padded background. "solid" uses the chosen colour;
+  // the others are gradients, drawn from the top-left corner to the bottom-right one.
+  const FRAME_GRADIENTS = Object.freeze({
+    ocean: Object.freeze(["#38bdf8", "#6366f1"]),
+    sunset: Object.freeze(["#fb923c", "#ec4899"]),
+    mint: Object.freeze(["#6ee7b7", "#0ea5e9"]),
+    dusk: Object.freeze(["#1e293b", "#7c3aed"]),
+  });
+  const FRAME_BACKGROUNDS = Object.freeze(["solid", ...Object.keys(FRAME_GRADIENTS)]);
+  // Padding and corner radius in CSS pixels; the export scales them to its own pixels.
+  const FRAME_PADDINGS = Object.freeze([16, 32, 48, 64]);
+  const FRAME_RADII = Object.freeze([0, 8, 12, 16, 24]);
+  const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
   const DEFAULT_SETTINGS = Object.freeze({
     burstCount: 5,
     burstInterval: 1,
@@ -73,6 +87,13 @@
     defaultAction: "download",
     fileNamePrefix: "region-snap",
     format: "png",
+    // Off, so exports stay as they were until the frame is turned on.
+    frame: false,
+    frameBackground: "ocean",
+    frameColor: "#e2e8f0",
+    framePadding: 32,
+    frameRadius: 12,
+    frameShadow: true,
     roundedCorners: true,
     watchLimit: 10,
   });
@@ -99,6 +120,7 @@
     const value = raw && typeof raw === "object" ? raw : {};
     const pick = (key, allowed) =>
       allowed.includes(value[key]) ? value[key] : DEFAULT_SETTINGS[key];
+    const flag = (key) => (typeof value[key] === "boolean" ? value[key] : DEFAULT_SETTINGS[key]);
     return {
       burstCount: pick("burstCount", BURST_COUNTS),
       burstInterval: pick("burstInterval", BURST_INTERVALS),
@@ -110,6 +132,15 @@
         : DEFAULT_SETTINGS.defaultAction,
       fileNamePrefix: cleanFileNamePrefix(value.fileNamePrefix),
       format: Object.hasOwn(IMAGE_FORMATS, value.format) ? value.format : DEFAULT_SETTINGS.format,
+      frame: flag("frame"),
+      frameBackground: pick("frameBackground", FRAME_BACKGROUNDS),
+      frameColor:
+        typeof value.frameColor === "string" && HEX_COLOR.test(value.frameColor)
+          ? value.frameColor.toLowerCase()
+          : DEFAULT_SETTINGS.frameColor,
+      framePadding: pick("framePadding", FRAME_PADDINGS),
+      frameRadius: pick("frameRadius", FRAME_RADII),
+      frameShadow: flag("frameShadow"),
       roundedCorners:
         typeof value.roundedCorners === "boolean"
           ? value.roundedCorners
@@ -139,6 +170,10 @@
     DEFAULT_SETTINGS,
     DEFAULT_SHORTCUTS,
     FILE_NAME_PREFIX_MAX_LENGTH,
+    FRAME_BACKGROUNDS,
+    FRAME_GRADIENTS,
+    FRAME_PADDINGS,
+    FRAME_RADII,
     HIGHLIGHT_COLOR_KEY,
     IMAGE_FORMATS,
     MARK_COLOR_KEY,

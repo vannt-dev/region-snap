@@ -39,6 +39,12 @@ test("stored settings fall back to defaults field by field", () => {
       defaultAction: "copy",
       fileNamePrefix: "region-snap",
       format: "webp",
+      frame: false,
+      frameBackground: "ocean",
+      frameColor: "#e2e8f0",
+      framePadding: 32,
+      frameRadius: 12,
+      frameShadow: true,
       roundedCorners: false,
       watchLimit: 10,
     },
@@ -121,4 +127,71 @@ test("the highlighter's colour is stored apart from the other marks' colour", ()
   assert.equal(typeof shared.HIGHLIGHT_COLOR_KEY, "string");
   assert.notEqual(shared.HIGHLIGHT_COLOR_KEY, shared.MARK_COLOR_KEY);
   assert.notEqual(shared.HIGHLIGHT_COLOR_KEY, shared.SETTINGS_KEY);
+});
+
+test("the beautify frame is off by default, so exports stay as they were", () => {
+  const settings = shared.normalizeSettings(undefined);
+  assert.equal(settings.frame, false);
+  assert.ok(shared.FRAME_BACKGROUNDS.includes(settings.frameBackground));
+  assert.ok(shared.FRAME_PADDINGS.includes(settings.framePadding));
+  assert.ok(shared.FRAME_RADII.includes(settings.frameRadius));
+  assert.equal(settings.frameShadow, true);
+  assert.match(settings.frameColor, /^#[0-9a-f]{6}$/);
+});
+
+test("frame settings only take the offered values, each on its own", () => {
+  const chosen = shared.normalizeSettings({
+    frame: true,
+    frameBackground: "solid",
+    frameColor: "#1E293B",
+    framePadding: 64,
+    frameRadius: 0,
+    frameShadow: false,
+  });
+  assert.deepEqual(
+    [
+      chosen.frame,
+      chosen.frameBackground,
+      chosen.frameColor,
+      chosen.framePadding,
+      chosen.frameRadius,
+      chosen.frameShadow,
+    ],
+    [true, "solid", "#1e293b", 64, 0, false],
+  );
+  const odd = shared.normalizeSettings({
+    frame: "yes",
+    frameBackground: "toString",
+    frameColor: "red; background: url(x)",
+    framePadding: "64",
+    frameRadius: 7,
+    frameShadow: 1,
+  });
+  for (const key of [
+    "frame",
+    "frameBackground",
+    "frameColor",
+    "framePadding",
+    "frameRadius",
+    "frameShadow",
+  ]) {
+    assert.equal(odd[key], shared.DEFAULT_SETTINGS[key], `${key} falls back to its default`);
+  }
+  for (const value of ["#fff", "#12345g", "1e293b", "#1e293b00", 0x1e293b]) {
+    assert.equal(shared.normalizeSettings({ frameColor: value }).frameColor, "#e2e8f0", value);
+  }
+});
+
+test("every gradient background has its colour stops, and solid uses the chosen colour", () => {
+  assert.equal(shared.FRAME_BACKGROUNDS[0], "solid");
+  for (const name of shared.FRAME_BACKGROUNDS.slice(1)) {
+    const stops = shared.FRAME_GRADIENTS[name];
+    assert.ok(Array.isArray(stops) && stops.length >= 2, `${name} has stops`);
+    for (const stop of stops) assert.match(stop, /^#[0-9a-f]{6}$/);
+  }
+  assert.equal(Object.hasOwn(shared.FRAME_GRADIENTS, "solid"), false);
+  assert.deepEqual(
+    Object.keys(shared.FRAME_GRADIENTS).sort(),
+    shared.FRAME_BACKGROUNDS.slice(1).sort(),
+  );
 });
