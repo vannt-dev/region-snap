@@ -231,7 +231,8 @@
 }
 
 /* What a QR code holds, shown as plain text; a link shows its host apart before it is opened. */
-#region-snap-root .region-snap-qr {
+#region-snap-root .region-snap-qr,
+#region-snap-root .region-snap-gif {
   position: fixed !important;
   top: 16px !important;
   right: 16px !important;
@@ -298,7 +299,8 @@
   user-select: text !important;
 }
 
-#region-snap-root .region-snap-qr button {
+#region-snap-root .region-snap-qr button,
+#region-snap-root .region-snap-gif button {
   all: initial !important;
   height: 28px !important;
   padding: 0 10px !important;
@@ -317,30 +319,128 @@
   user-select: none !important;
 }
 
-#region-snap-root .region-snap-qr button:hover {
+#region-snap-root .region-snap-qr button:hover,
+#region-snap-root .region-snap-gif button:hover {
   background: #334155 !important;
 }
 
-#region-snap-root .region-snap-qr button:focus-visible {
+#region-snap-root .region-snap-qr button:focus-visible,
+#region-snap-root .region-snap-gif button:focus-visible,
+#region-snap-root .region-snap-gif input:focus-visible,
+#region-snap-root .region-snap-gif select:focus-visible {
   outline: 2px solid #93c5fd !important;
   outline-offset: 2px !important;
 }
 
-#region-snap-root .region-snap-qr .region-snap-qr-open {
+#region-snap-root .region-snap-qr .region-snap-qr-open,
+#region-snap-root .region-snap-gif .region-snap-gif-save {
   color: #ffffff !important;
   background: var(--rs-primary) !important;
 }
 
-#region-snap-root .region-snap-qr .region-snap-qr-open:hover {
+#region-snap-root .region-snap-qr .region-snap-qr-open:hover,
+#region-snap-root .region-snap-gif .region-snap-gif-save:hover {
   background: var(--rs-primary-hover) !important;
 }
 
-#region-snap-root .region-snap-qr .region-snap-qr-close {
+#region-snap-root .region-snap-qr .region-snap-qr-close,
+#region-snap-root .region-snap-gif .region-snap-gif-close {
   width: 28px !important;
   padding: 0 !important;
   color: #cbd5e1 !important;
   background: transparent !important;
   font-size: 18px !important;
+}
+
+/* "Save as GIF" after a burst, in the QR code panel's frame but at the bottom, so a QR code or a
+   colour read meanwhile does not cover it: delay, size, loop and progress. */
+#region-snap-root .region-snap-gif {
+  top: auto !important;
+  bottom: 16px !important;
+  width: min(320px, calc(100vw - 32px)) !important;
+}
+
+#region-snap-root .region-snap-gif-summary,
+#region-snap-root .region-snap-gif-note {
+  margin: 8px 0 0 !important;
+  padding: 0 !important;
+  color: #cbd5e1 !important;
+  font: inherit !important;
+}
+
+#region-snap-root .region-snap-gif-note[data-kind="error"] {
+  color: #fca5a5 !important;
+}
+
+#region-snap-root .region-snap-gif-field,
+#region-snap-root .region-snap-gif-check {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 8px 0 0 !important;
+  color: #e2e8f0 !important;
+  font: inherit !important;
+}
+
+#region-snap-root .region-snap-gif-check {
+  justify-content: flex-start !important;
+  cursor: pointer !important;
+}
+
+#region-snap-root .region-snap-gif input,
+#region-snap-root .region-snap-gif select {
+  all: initial !important;
+  height: 28px !important;
+  padding: 0 8px !important;
+  color: #f8fafc !important;
+  background: #0b1220 !important;
+  border: 1px solid rgba(148, 163, 184, 0.4) !important;
+  border-radius: 7px !important;
+  font:
+    500 12px/26px Inter,
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif !important;
+}
+
+#region-snap-root .region-snap-gif input[type="number"] {
+  width: 96px !important;
+}
+
+#region-snap-root .region-snap-gif input[type="checkbox"] {
+  appearance: auto !important;
+  width: 16px !important;
+  height: 16px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  accent-color: var(--rs-primary) !important;
+  cursor: pointer !important;
+}
+
+#region-snap-root .region-snap-gif select {
+  cursor: pointer !important;
+}
+
+#region-snap-root .region-snap-gif-progress {
+  display: block !important;
+  width: 100% !important;
+  height: 6px !important;
+  margin: 8px 0 0 !important;
+  accent-color: var(--rs-primary) !important;
+}
+
+#region-snap-root .region-snap-gif-progress[hidden] {
+  display: none !important;
+}
+
+#region-snap-root .region-snap-gif button:disabled,
+#region-snap-root .region-snap-gif input:disabled,
+#region-snap-root .region-snap-gif select:disabled {
+  opacity: 0.55 !important;
+  cursor: default !important;
 }
 
 /* The colour the eyedropper read, in the QR code panel's frame: a swatch, its HEX and rgb(). */

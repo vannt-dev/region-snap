@@ -10,7 +10,8 @@
   const Shared = globalThis.RegionSnapShared;
   const Annotations = globalThis.RegionSnapAnnotations;
   const Schedule = globalThis.RegionSnapSchedule;
-  if (!Geometry || !Shared || !Annotations || !Schedule) {
+  const Gif = globalThis.RegionSnapGif;
+  if (!Geometry || !Shared || !Annotations || !Schedule || !Gif) {
     console.error("Region Snap: required modules are unavailable.");
     return;
   }
@@ -86,6 +87,9 @@
   let qrPanel = null;
   // The panel that shows the colour the eyedropper last read, while the eyedropper is held.
   let colorPanel = null;
+  // The "Save as GIF" offer after a burst: the burst's plain shots and settings, its panel, and
+  // the GIF being made, if one is. A new series or a new region drops it.
+  let gifOffer = null;
 
   let root;
   let dim;
@@ -333,6 +337,7 @@
     root = dim = border = toolbar = gripButton = sizeLabel = toast = null;
     markLayer = markSurface = markSvg = undoButton = textSizeButton = colorGroup = null;
     burstButton = watchButton = runLabel = qrPanel = colorPanel = null;
+    dropGifOffer();
     editor = null;
     textDrag = null;
     for (const position of Object.keys(handles)) delete handles[position];
@@ -1105,6 +1110,7 @@
       else if (seriesRun) stopSeries("stopped");
       else if (activeTool) setTool(null);
       else if (qrPanel) closeQrPanel();
+      else if (gifOffer) dropGifOffer(true);
       else reset();
       return;
     }
@@ -1392,7 +1398,9 @@
     return canvas;
   }
 
-  async function cropToBlob(dataUrl, selectedRect, settings, selectedMarks) {
+  // With `keepPlain`, it returns { blob, plain }: `plain` is the same shot as a PNG without the
+  // beautify frame, which a burst keeps for its GIF.
+  async function cropToBlob(dataUrl, selectedRect, settings, selectedMarks, keepPlain = false) {
     if (!dataUrl?.startsWith("data:image/")) throw new Error(t("overlayInvalidImage"));
     const image = await loadImage(dataUrl);
     const metrics = Geometry.getCropMetrics(selectedRect, viewportBounds(), {
@@ -1444,7 +1452,11 @@
       createCanvas: createScratchCanvas,
     });
     try {
-      return await exportBlob(canvas, settings, mime, cornerScale);
+      const blob = await exportBlob(canvas, settings, mime, cornerScale);
+      if (!keepPlain) return blob;
+      const plain =
+        !settings.frame && mime === "image/png" ? blob : await canvasToBlob(canvas, "image/png");
+      return { blob, plain: { blob: plain, width: canvas.width, height: canvas.height } };
     } finally {
       canvas.width = 1;
       canvas.height = 1;
@@ -2741,9 +2753,246 @@
     if (reason === "reset") return;
     if (SERIES_MESSAGES[reason]) {
       showToast(t(SERIES_MESSAGES[reason], [String(run.shots)]), "success");
+      if (run.kind === "burst" && run.frames.length >= 2) offerGif(run);
     } else {
       showToast(reason?.message || t("overlayCaptureError"), "error");
       console.error("Region Snap series capture failed:", reason);
+    }
+  }
+
+  // Closes the "Save as GIF" panel and lets go of the burst's shots; a GIF being made stops.
+  // `announce` says so when it stops one.
+  function dropGifOffer(announce = false) {
+    const offer = gifOffer;
+    if (!offer) return;
+    gifOffer = null;
+    offer.panel?.remove();
+    offer.frames.length = 0;
+    if (offer.job && !offer.job.done) {
+      offer.job.cancelled = true;
+      if (announce && root) showToast(t("overlayGifCancelled"));
+    }
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  const yieldToPage = () => new Promise((resolve) => window.setTimeout(resolve, 0));
+
+  // After a burst of two shots or more: a panel to save them as one animated GIF, in the order
+  // they were taken. The delay starts at the burst's interval; the size can be scaled down.
+  function offerGif(run) {
+    dropGifOffer();
+    if (!root) return;
+    closeQrPanel();
+    const offer = { frames: run.frames, settings: run.settings, startedAt: run.startedAt };
+    const [first] = offer.frames;
+    const sourceBytes = offer.frames.reduce((total, frame) => total + frame.blob.size, 0);
+
+    const panel = document.createElement("div");
+    panel.className = "region-snap-gif";
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-label", t("overlayGifTitle"));
+    const head = document.createElement("div");
+    head.className = "region-snap-qr-head";
+    const title = document.createElement("strong");
+    title.textContent = t("overlayGifTitle");
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "region-snap-gif-close";
+    close.title = t("overlayGifClose");
+    close.setAttribute("aria-label", t("overlayGifClose"));
+    close.textContent = "×";
+    head.append(title, close);
+
+    const summary = document.createElement("p");
+    summary.className = "region-snap-gif-summary";
+    summary.textContent = t("overlayGifShots", [
+      String(offer.frames.length),
+      String(first.width),
+      String(first.height),
+    ]);
+
+    const field = (labelKey, control) => {
+      const label = document.createElement("label");
+      label.className = "region-snap-gif-field";
+      const name = document.createElement("span");
+      name.textContent = t(labelKey);
+      label.append(name, control);
+      return label;
+    };
+    const delay = document.createElement("input");
+    delay.type = "number";
+    delay.className = "region-snap-gif-delay";
+    delay.min = String(Gif.MIN_DELAY_MS);
+    delay.max = String(Gif.MAX_DELAY_MS);
+    delay.step = "10";
+    delay.value = String(Gif.clampDelay(offer.settings.burstInterval * 1000));
+    const scale = document.createElement("select");
+    scale.className = "region-snap-gif-scale";
+    for (const percent of Gif.SCALES) {
+      const option = document.createElement("option");
+      option.value = String(percent);
+      option.textContent = `${percent}%`;
+      scale.appendChild(option);
+    }
+    const loop = document.createElement("input");
+    loop.type = "checkbox";
+    loop.className = "region-snap-gif-loop";
+    loop.checked = true;
+    const loopLabel = document.createElement("label");
+    loopLabel.className = "region-snap-gif-check";
+    const loopName = document.createElement("span");
+    loopName.textContent = t("overlayGifLoop");
+    loopLabel.append(loop, loopName);
+
+    const note = document.createElement("p");
+    note.className = "region-snap-gif-note";
+    note.setAttribute("aria-live", "polite");
+    const progress = document.createElement("progress");
+    progress.className = "region-snap-gif-progress";
+    progress.hidden = true;
+
+    const actions = document.createElement("div");
+    actions.className = "region-snap-qr-actions";
+    const save = document.createElement("button");
+    save.type = "button";
+    save.className = "region-snap-gif-save";
+    save.textContent = t("overlayGifSave");
+    actions.appendChild(save);
+
+    panel.append(
+      head,
+      summary,
+      field("overlayGifDelay", delay),
+      field("overlayGifScale", scale),
+      loopLabel,
+      note,
+      progress,
+      actions,
+    );
+
+    const plan = () =>
+      Gif.planGif({
+        frames: offer.frames.length,
+        width: first.width,
+        height: first.height,
+        scale: Number(scale.value),
+        sourceBytes,
+      });
+    const showPlan = () => {
+      if (offer.job) return;
+      const current = plan();
+      const lines = [];
+      if (current.fits) {
+        lines.push(
+          t("overlayGifEstimate", [
+            String(current.width),
+            String(current.height),
+            formatBytes(current.estimate),
+          ]),
+        );
+      } else {
+        lines.push(t("overlayGifTooLarge"));
+      }
+      if (current.dropped) lines.push(t("overlayGifDropped", [String(current.frames)]));
+      note.textContent = lines.join(" ");
+      note.dataset.kind = current.fits ? "info" : "error";
+      save.disabled = !current.fits;
+    };
+    scale.addEventListener("change", showPlan);
+    delay.addEventListener("change", () => {
+      delay.value = String(Gif.clampDelay(delay.value, offer.settings.burstInterval * 1000));
+    });
+    // Typing in the panel belongs to it, not to the page's own shortcuts.
+    panel.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") event.stopPropagation();
+    });
+    close.addEventListener("click", (event) => {
+      if (event.isTrusted && gifOffer === offer) dropGifOffer(true);
+    });
+    save.addEventListener("click", (event) => {
+      if (!event.isTrusted || offer.job) return;
+      const chosen = plan();
+      if (!chosen.fits) return;
+      saveGif(offer, chosen, {
+        delay: Gif.clampDelay(delay.value, offer.settings.burstInterval * 1000),
+        loop: loop.checked,
+        controls: [delay, scale, loop, save],
+        note,
+        progress,
+      });
+    });
+
+    showPlan();
+    root.appendChild(panel);
+    offer.panel = panel;
+    gifOffer = offer;
+    save.focus({ preventScroll: true });
+  }
+
+  // Decodes the shots one at a time, scaled to the GIF's size, and encodes them in steps that
+  // give the page back its turn every few milliseconds, so it stays responsive while a long or
+  // large burst is written. Closing the panel or Escape stops it.
+  async function saveGif(offer, chosen, { delay, loop, controls, note, progress }) {
+    const job = { cancelled: false, done: false };
+    offer.job = job;
+    for (const control of controls) control.disabled = true;
+    progress.hidden = false;
+    progress.max = chosen.frames;
+    progress.value = 0;
+    const canvas = createScratchCanvas(chosen.width, chosen.height);
+    try {
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error(t("overlayCanvasError"));
+      context.imageSmoothingQuality = "high";
+      const encoder = Gif.createEncoder({ width: chosen.width, height: chosen.height, loop });
+      const frames = offer.frames.slice(0, chosen.frames);
+      for (let index = 0; index < frames.length; index += 1) {
+        note.dataset.kind = "info";
+        note.textContent = t("overlayGifProgress", [
+          String(index + 1),
+          String(frames.length),
+          formatBytes(encoder.size),
+        ]);
+        const bitmap = await createImageBitmap(frames[index].blob);
+        if (job.cancelled) return;
+        context.clearRect(0, 0, chosen.width, chosen.height);
+        context.drawImage(bitmap, 0, 0, chosen.width, chosen.height);
+        bitmap.close();
+        const { data } = context.getImageData(0, 0, chosen.width, chosen.height);
+        const steps = encoder.frameSteps(data, delay);
+        let resumed = performance.now();
+        while (!steps.next().done) {
+          if (performance.now() - resumed < 12) continue;
+          await yieldToPage();
+          if (job.cancelled) return;
+          resumed = performance.now();
+        }
+        progress.value = index + 1;
+        await yieldToPage();
+        if (job.cancelled) return;
+      }
+      const bytes = encoder.finish();
+      const name = buildFileName(offer.settings, offer.startedAt).replace(/\.[^.]+$/, ".gif");
+      downloadBlob(new Blob([bytes], { type: "image/gif" }), offer.settings, name);
+      job.done = true;
+      if (gifOffer === offer) dropGifOffer();
+      showToast(t("overlayGifSaved", [formatBytes(bytes.length)]), "success");
+    } catch (error) {
+      job.done = true;
+      console.error("Region Snap GIF failed:", error);
+      if (gifOffer !== offer) return;
+      offer.job = null;
+      for (const control of controls) control.disabled = false;
+      progress.hidden = true;
+      note.dataset.kind = "error";
+      note.textContent = t("overlayGifError");
+    } finally {
+      canvas.width = 1;
+      canvas.height = 1;
     }
   }
 
@@ -2769,8 +3018,17 @@
       }
       if (captureSession !== sessionId) return false;
       root.dataset.capturing = "false";
-      const blob = await cropToBlob(response.dataUrl, selectedRect, run.settings, selectedMarks);
+      const keepPlain = run.kind === "burst";
+      const result = await cropToBlob(
+        response.dataUrl,
+        selectedRect,
+        run.settings,
+        selectedMarks,
+        keepPlain,
+      );
       if (captureSession !== sessionId) return false;
+      const blob = keepPlain ? result.blob : result;
+      if (keepPlain) run.frames.push(result.plain);
       const shot = Schedule.shotNumber(run.shots, run.limit);
       downloadBlob(blob, run.settings, buildFileName(run.settings, run.startedAt, shot));
       run.shots += 1;
@@ -2893,8 +3151,10 @@
     const session = sessionId;
     const settings = await loadSettings();
     if (session !== sessionId || seriesRun) return;
+    dropGifOffer();
     const run = {
       kind,
+      frames: [],
       shots: 0,
       limit: kind === "burst" ? settings.burstCount : settings.watchLimit,
       settings,

@@ -216,6 +216,7 @@ test("picker command injects CSS and script only when needed", async () => {
     "geometry.js",
     "annotations.js",
     "schedule.js",
+    "gif.js",
     "content.js",
   ]);
   assert.equal(
