@@ -31,6 +31,66 @@
         </fieldset>
 
         <fieldset>
+          <legend data-i18n="optionsFrame">Beautify frame</legend>
+          <label>
+            <input type="checkbox" name="frame" />
+            <span data-i18n="optionsFrameLabel">Put the image on a padded background</span>
+          </label>
+          <p class="group-label" data-i18n="optionsFrameBackground">Background</p>
+          <div class="choices">
+            <label>
+              <input type="radio" name="frameBackground" value="solid" />
+              <input type="color" name="frameColor" data-i18n-label="optionsFrameColor" />
+              <span data-i18n="optionsFrameSolid">Solid colour</span>
+            </label>
+            <label>
+              <input type="radio" name="frameBackground" value="ocean" />
+              <span class="frame-swatch" data-gradient="ocean"></span>
+              <span data-i18n="optionsFrameOcean">Ocean</span>
+            </label>
+            <label>
+              <input type="radio" name="frameBackground" value="sunset" />
+              <span class="frame-swatch" data-gradient="sunset"></span>
+              <span data-i18n="optionsFrameSunset">Sunset</span>
+            </label>
+            <label>
+              <input type="radio" name="frameBackground" value="mint" />
+              <span class="frame-swatch" data-gradient="mint"></span>
+              <span data-i18n="optionsFrameMint">Mint</span>
+            </label>
+            <label>
+              <input type="radio" name="frameBackground" value="dusk" />
+              <span class="frame-swatch" data-gradient="dusk"></span>
+              <span data-i18n="optionsFrameDusk">Dusk</span>
+            </label>
+          </div>
+          <p class="group-label" data-i18n="optionsFramePadding">Padding</p>
+          <div class="choices">
+            <label><input type="radio" name="framePadding" value="16" /> 16 px</label>
+            <label><input type="radio" name="framePadding" value="32" /> 32 px</label>
+            <label><input type="radio" name="framePadding" value="48" /> 48 px</label>
+            <label><input type="radio" name="framePadding" value="64" /> 64 px</label>
+          </div>
+          <p class="group-label" data-i18n="optionsFrameRadius">Corner radius</p>
+          <div class="choices">
+            <label><input type="radio" name="frameRadius" value="0" /> 0 px</label>
+            <label><input type="radio" name="frameRadius" value="8" /> 8 px</label>
+            <label><input type="radio" name="frameRadius" value="12" /> 12 px</label>
+            <label><input type="radio" name="frameRadius" value="16" /> 16 px</label>
+            <label><input type="radio" name="frameRadius" value="24" /> 24 px</label>
+          </div>
+          <label>
+            <input type="checkbox" name="frameShadow" />
+            <span data-i18n="optionsFrameShadow">Soft shadow under the image</span>
+          </label>
+          <p class="hint" data-i18n="optionsFrameHint">
+            Every saved or copied image gets the frame: regions, full pages, scrolling captures,
+            bursts and images marked in the editor. The frame's corner radius replaces the Corners
+            setting. Reading text, QR codes and colours uses the plain image.
+          </p>
+        </fieldset>
+
+        <fieldset>
           <legend data-i18n="optionsAction">Default action</legend>
           <label>
             <input type="radio" name="defaultAction" value="download" />

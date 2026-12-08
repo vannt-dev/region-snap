@@ -93,6 +93,12 @@ bản nào không có ở đó thì không phải do vannt-dev phát hành.
   mở menu hoặc rê chuột lên một phần tử. `Esc` dừng đếm ngược và giữ nguyên vùng chọn.
 - Trang cài đặt (popup → **Cài đặt**) cho chọn định dạng ảnh (PNG, JPEG hoặc WebP), tắt bo góc, đặt
   tiền tố tên tệp, và đổi phím `Enter` cùng phím tắt sang sao chép thay vì tải về.
+- **Khung làm đẹp** (trong cài đặt, mặc định tắt) đặt mọi ảnh được lưu hay sao chép lên một nền có
+  lề trước khi lưu hoặc sao chép, giống "beautify" của ShareX: một màu tự chọn hoặc một trong bốn
+  dải màu (Đại dương, Hoàng hôn, Bạc hà, Chạng vạng), lề 16 đến 64 px, bo góc ảnh (0 đến 24 px,
+  thay cho tùy chọn bo góc) và bóng mờ tùy chọn. Khung áp dụng cho vùng chọn, toàn trang, chụp
+  cuộn, chụp liên tiếp và ảnh đánh dấu trong trình chỉnh sửa, theo đúng số điểm ảnh của ảnh; đọc
+  chữ, mã QR và màu vẫn dùng ảnh gốc.
 - Khi nút di chuyển `⠿` đang được focus, dùng phím mũi tên để tinh chỉnh; giữ `Shift` để di chuyển 10 px.
 - Crop theo kích thước ảnh thật để hoạt động đúng với zoom và scale màn hình.
 - Mặc định lưu PNG bo góc 12 px với góc trong suốt; định dạng và bo góc đổi được trong cài đặt.

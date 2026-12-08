@@ -412,3 +412,70 @@ test("a region that is not a box of numbers is not remembered", () => {
   );
   assert.equal(geometry.regionInView({ left: 1 }, { left: 0, top: 0 }, viewport), null);
 });
+
+test("a beautify frame pads the image on every side, scaled to the image's pixels", () => {
+  const frame = { padding: 32, radius: 12, shadow: false };
+  assert.deepEqual(geometry.frameLayout({ width: 400, height: 300 }, frame, 1), {
+    width: 464,
+    height: 364,
+    image: { x: 32, y: 32, width: 400, height: 300 },
+    radius: 12,
+    shadow: null,
+  });
+  // On a 2× display the padding and the corners are twice as many pixels.
+  assert.deepEqual(geometry.frameLayout({ width: 800, height: 600 }, frame, 2), {
+    width: 928,
+    height: 728,
+    image: { x: 64, y: 64, width: 800, height: 600 },
+    radius: 24,
+    shadow: null,
+  });
+  // Fractional scales round to whole pixels, so the image lands on the pixel grid.
+  const odd = geometry.frameLayout({ width: 375, height: 250 }, frame, 1.25);
+  assert.deepEqual(odd.image, { x: 40, y: 40, width: 375, height: 250 });
+  assert.deepEqual([odd.width, odd.height], [455, 330]);
+  assert.equal(odd.radius, 15);
+});
+
+test("a frame's corners never round past half the image, and no padding is allowed", () => {
+  const tiny = geometry.frameLayout(
+    { width: 10, height: 6 },
+    { padding: 0, radius: 24, shadow: false },
+    1,
+  );
+  assert.deepEqual([tiny.width, tiny.height], [10, 6]);
+  assert.equal(tiny.radius, 3);
+  const square = geometry.frameLayout(
+    { width: 100, height: 100 },
+    { padding: 16, radius: 0, shadow: false },
+    1,
+  );
+  assert.equal(square.radius, 0);
+});
+
+test("a frame's shadow grows with the scale and sits below the image", () => {
+  const one = geometry.frameLayout(
+    { width: 400, height: 300 },
+    { padding: 32, radius: 12, shadow: true },
+    1,
+  );
+  const two = geometry.frameLayout(
+    { width: 800, height: 600 },
+    { padding: 32, radius: 12, shadow: true },
+    2,
+  );
+  assert.ok(one.shadow.blur > 0 && one.shadow.offsetY > 0);
+  assert.equal(two.shadow.blur, one.shadow.blur * 2);
+  assert.equal(two.shadow.offsetY, one.shadow.offsetY * 2);
+  assert.match(one.shadow.color, /^rgba\(/);
+});
+
+test("no frame when the framed image would not fit a canvas, or there is no image", () => {
+  const frame = { padding: 64, radius: 12, shadow: true };
+  assert.equal(geometry.frameLayout({ width: 1000, height: 32767 }, frame, 1), null);
+  assert.equal(geometry.frameLayout({ width: 16384, height: 16384 }, frame, 1), null);
+  assert.notEqual(geometry.frameLayout({ width: 1000, height: 32000 }, frame, 1), null);
+  assert.equal(geometry.frameLayout({ width: 0, height: 100 }, frame, 1), null);
+  assert.equal(geometry.frameLayout({ width: 100, height: 100 }, frame, 0), null);
+  assert.equal(geometry.frameLayout(null, frame, 1), null);
+});
