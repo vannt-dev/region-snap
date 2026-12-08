@@ -79,10 +79,16 @@ flowchart TB
   use. The highlighter keeps a colour of its own; the arrows, boxes, notes and steps share
   another, red by default, which also applies to the note being typed. Both are remembered for
   the next region and other pages; numbers and note outlines switch to dark ink on light colours.
+- **Eyedropper** `⌖` reads a colour: click the screenshot inside the region (or press `I` on the
+  `⠿` handle to take the tool up). The colour comes from a fresh shot of the region (or from the
+  opened image in the editor), not from the marks drawn over it. A panel shows a swatch, the HEX
+  (`#1e293b`) and `rgb()` value, each with a copy button, and the HEX is copied at once; a
+  see-through pixel of an opened image adds its alpha (`#rrggbbaa`, `rgba()`). Click again for
+  another colour; `Esc` puts the eyedropper down.
 - **Mark up an image you already have**: popup → **Open or paste an image** opens an editor
   tab. Open a PNG, JPEG, WebP, GIF, BMP or AVIF file, paste one with `Ctrl+V`, or drop one on the
   page, then mark it with the same tools (arrow, box, highlight, hide, text, steps, colours,
-  undo). **Capture** saves it and **Copy** puts it on the clipboard, like a capture: the whole
+  eyedropper, undo). **Capture** saves it and **Copy** puts it on the clipboard, like a capture: the whole
   image at its own resolution, with the format and file name from the settings.
   It keeps its own corners. `Esc` closes the image; nothing leaves the browser.
 - **Capture full page** (popup, or `Alt+Shift+F`) scrolls the document a viewport at a time and
@@ -187,6 +193,7 @@ After every source change, click **Reload** on the extension card before testing
 5. Click **Capture**, press `Enter`, or use `Alt+Shift+C`. To take the text instead of an image,
    click **Copy text** or press `T`; to read the text in a picture, video or canvas, click
    **Text from image** or press `Shift+T`; to read a QR code, click **QR code** or press `Q`.
+   To read a colour, press `I` (or click `⌖`) and click the screenshot.
 6. Press `Esc` or the **×** button to close the overlay.
 
 For the whole page instead of a region, choose **Capture full page** in the popup or press

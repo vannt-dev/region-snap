@@ -65,6 +65,18 @@
   "overlayToolHide": { "message": "Hide an area" },
   "overlayToolText": { "message": "Add text" },
   "overlayToolStep": { "message": "Number the steps" },
+  "overlayToolEyedropper": { "message": "Pick a colour (I)" },
+  "overlayEyedropperHint": {
+    "message": "Click the screenshot to read a colour; its HEX is copied. Esc puts the eyedropper down."
+  },
+  "overlayColorTitle": { "message": "Colour" },
+  "overlayCopyHex": { "message": "Copy HEX" },
+  "overlayCopyRgb": { "message": "Copy rgb()" },
+  "overlayColorCopied": {
+    "message": "Copied $COLOR$",
+    "placeholders": { "color": { "content": "$1" } }
+  },
+  "overlayColorReadError": { "message": "Could not read the colour there." },
   "overlayTextSize": {
     "message": "Text size: $SIZE$",
     "placeholders": { "size": { "content": "$1" } }

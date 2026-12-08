@@ -50,13 +50,18 @@ bản nào không có ở đó thì không phải do vannt-dev phát hành.
   riêng; mũi tên, khung, ghi chú và bước dùng chung một màu khác, mặc định màu đỏ, áp dụng cả cho
   ghi chú đang gõ. Cả hai màu được nhớ cho vùng chọn sau và các trang khác; số và viền chữ chuyển
   sang mực tối trên màu sáng.
+- **Ống hút màu** `⌖` đọc một màu: bấm vào ảnh chụp trong vùng chọn (hoặc nhấn `I` trên nút `⠿`
+  để cầm công cụ). Màu lấy từ một ảnh chụp mới của vùng (hoặc từ ảnh đang mở trong trình chỉnh
+  sửa), không lấy từ các nét vẽ phía trên. Một khung hiện mẫu màu, mã HEX (`#1e293b`) và giá trị
+  `rgb()`, mỗi giá trị có nút sao chép, và mã HEX được sao chép ngay; điểm ảnh trong suốt của ảnh
+  đang mở có thêm alpha (`#rrggbbaa`, `rgba()`). Bấm tiếp để lấy màu khác; `Esc` để cất ống hút.
 - Nút **Sao chép** đưa PNG vào clipboard thay vì tải về; trang không dùng được clipboard (ví dụ
   `http://` thường) sẽ tự chuyển sang tải file.
 - **Đánh dấu một ảnh có sẵn**: popup → **Mở hoặc dán một ảnh** mở một tab chỉnh ảnh. Mở tệp
   PNG, JPEG, WebP, GIF, BMP hay AVIF, dán ảnh bằng `Ctrl+V`, hoặc kéo thả ảnh vào trang, rồi đánh
-  dấu bằng đúng các công cụ (mũi tên, khung, tô sáng, che, chữ, bước, màu, hoàn tác). **Chụp**
-  lưu ảnh và **Sao chép** đưa ảnh vào clipboard như khi chụp: cả ảnh ở đúng độ phân giải gốc, với
-  định dạng và tên tệp trong cài đặt. Ảnh giữ nguyên góc của nó. `Esc` đóng
+  dấu bằng đúng các công cụ (mũi tên, khung, tô sáng, che, chữ, bước, màu, ống hút màu, hoàn
+  tác). **Chụp** lưu ảnh và **Sao chép** đưa ảnh vào clipboard như khi chụp: cả ảnh ở đúng độ
+  phân giải gốc, với định dạng và tên tệp trong cài đặt. Ảnh giữ nguyên góc của nó. `Esc` đóng
   ảnh; không gì rời khỏi trình duyệt.
 - **Chụp toàn trang** (popup, hoặc `Alt+Shift+F`) cuộn tài liệu từng khung nhìn một và ghép các
   lát thành một ảnh, không kèm thanh cuộn. Header cố định chỉ nằm ở lát đầu và footer cố định chỉ
@@ -145,7 +150,7 @@ Sau mỗi lần thay đổi source, bấm **Reload** tại thẻ extension trư�
 5. Bấm **Capture**, nhấn `Enter`, hoặc dùng `Alt+Shift+C`. Muốn lấy chữ thay vì ảnh thì bấm
    **Copy text** (Sao chép chữ) hoặc nhấn `T`; muốn đọc chữ trong hình, video hay canvas thì bấm
    **Text from image** (Chữ từ ảnh) hoặc nhấn `Shift+T`; muốn đọc mã QR thì bấm **QR code**
-   (Mã QR) hoặc nhấn `Q`.
+   (Mã QR) hoặc nhấn `Q`. Muốn đọc một màu thì nhấn `I` (hoặc bấm `⌖`) rồi bấm vào ảnh chụp.
 6. Nhấn `Esc` hoặc nút **×** để đóng overlay.
 
 Muốn chụp cả trang thay vì một vùng, chọn **Chụp toàn trang** trong popup hoặc nhấn `Alt+Shift+F`;

@@ -357,10 +357,55 @@
     }
   }
 
+  // The eyedropper reads a colour from the screenshot; it is a tool of the overlay that leaves
+  // no mark, so it is not one of TOOLS.
+  const EYEDROPPER = "eyedropper";
+
+  // The image pixel under a point. `box` is where the image shows, in CSS pixels, and `size` is
+  // the image's own size; the right and bottom edges belong to the last pixel. Null when the
+  // point is off the box or there is no image.
+  function imagePixel(point, box, size) {
+    if (!point || !box || !size) return null;
+    if (!(box.width > 0 && box.height > 0 && size.width >= 1 && size.height >= 1)) return null;
+    const dx = point.x - box.left;
+    const dy = point.y - box.top;
+    if (!(dx >= 0 && dy >= 0 && dx <= box.width && dy <= box.height)) return null;
+    return {
+      x: Math.min(size.width - 1, Math.floor((dx * size.width) / box.width)),
+      y: Math.min(size.height - 1, Math.floor((dy * size.height) / box.height)),
+    };
+  }
+
+  // The colour of one pixel of an RGBA buffer laid out like ImageData, or null off the buffer.
+  function pixelColor(image, x, y) {
+    if (!image?.data || !Number.isInteger(x) || !Number.isInteger(y)) return null;
+    if (x < 0 || y < 0 || x >= image.width || y >= image.height) return null;
+    const index = (y * image.width + x) * 4;
+    if (index + 3 >= image.data.length) return null;
+    const [red, green, blue, alpha] = Array.from(image.data.slice(index, index + 4));
+    return { red, green, blue, alpha };
+  }
+
+  const hexByte = (value) => Math.round(value).toString(16).padStart(2, "0");
+
+  // "#rrggbb", with the alpha as a fourth byte only when the pixel is see-through.
+  function hexColor({ red, green, blue, alpha = 255 }) {
+    const hex = `#${hexByte(red)}${hexByte(green)}${hexByte(blue)}`;
+    return alpha < 255 ? `${hex}${hexByte(alpha)}` : hex;
+  }
+
+  // "rgb(r, g, b)", or "rgba(r, g, b, a)" with the alpha to two decimals when see-through.
+  function rgbColor({ red, green, blue, alpha = 255 }) {
+    const channels = `${red}, ${green}, ${blue}`;
+    if (alpha >= 255) return `rgb(${channels})`;
+    return `rgba(${channels}, ${Math.round((alpha / 255) * 100) / 100})`;
+  }
+
   const api = Object.freeze({
     ARROW_HEAD,
     BOX_RADIUS,
     CLICK_TOOLS,
+    EYEDROPPER,
     HALO_COLOR,
     HIDE_BLOCK,
     HIGHLIGHT_ALPHA,
@@ -382,10 +427,14 @@
     createStepMark,
     createTextMark,
     drawMarks,
+    hexColor,
     hideArea,
+    imagePixel,
     markColor,
     markInk,
     nextStepNumber,
+    pixelColor,
+    rgbColor,
     stepFont,
     textFont,
     toOutput,
