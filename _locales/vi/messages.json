@@ -225,5 +225,48 @@
   "optionsWatchLimit": { "message": "Dừng sau chừng ấy ảnh" },
   "optionsWatchHint": {
     "message": "Khi đang theo dõi, vùng chọn được lưu mỗi lần nội dung thay đổi, tối đa chừng ấy ảnh. Nút trên thanh công cụ hoặc Esc dừng sớm hơn."
-  }
+  },
+  "overlayGifTitle": { "message": "Lưu loạt ảnh thành GIF" },
+  "overlayGifClose": { "message": "Đóng" },
+  "overlayGifShots": {
+    "message": "$COUNT$ ảnh, $WIDTH$ × $HEIGHT$ px, theo thứ tự đã chụp",
+    "placeholders": {
+      "count": { "content": "$1" },
+      "width": { "content": "$2" },
+      "height": { "content": "$3" }
+    }
+  },
+  "overlayGifDelay": { "message": "Thời gian mỗi khung (ms)" },
+  "overlayGifScale": { "message": "Kích thước" },
+  "overlayGifLoop": { "message": "Lặp mãi" },
+  "overlayGifEstimate": {
+    "message": "$WIDTH$ × $HEIGHT$ px, khoảng $SIZE$.",
+    "placeholders": {
+      "width": { "content": "$1" },
+      "height": { "content": "$2" },
+      "size": { "content": "$3" }
+    }
+  },
+  "overlayGifTooLarge": {
+    "message": "Quá lớn để làm GIF ở kích thước này: chọn kích thước nhỏ hơn hoặc vùng nhỏ hơn."
+  },
+  "overlayGifDropped": {
+    "message": "Chỉ $COUNT$ ảnh đầu tiên được đưa vào GIF.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "overlayGifSave": { "message": "Lưu thành GIF" },
+  "overlayGifProgress": {
+    "message": "Đang làm GIF: khung $FRAME$ / $TOTAL$ (đã có $SIZE$)…",
+    "placeholders": {
+      "frame": { "content": "$1" },
+      "total": { "content": "$2" },
+      "size": { "content": "$3" }
+    }
+  },
+  "overlayGifSaved": {
+    "message": "Đã lưu GIF ($SIZE$)",
+    "placeholders": { "size": { "content": "$1" } }
+  },
+  "overlayGifError": { "message": "Không làm được GIF" },
+  "overlayGifCancelled": { "message": "Đã dừng làm GIF" }
 }

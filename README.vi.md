@@ -89,6 +89,16 @@ bản nào không có ở đó thì không phải do vannt-dev phát hành.
 - Ảnh của một lượt chụp liên tiếp hoặc theo dõi được tải về thành các tệp đánh số chung một mốc
   thời gian (`region-snap-20261020-101500-01.png`, `-02`, …), theo định dạng đã chọn, kể cả khi
   thao tác mặc định là sao chép. Chrome có thể hỏi một lần để cho phép trang tải nhiều tệp.
+- **Lưu thành GIF**: khi một lượt chụp liên tiếp từ hai ảnh trở lên kết thúc (chụp xong, hoặc bị
+  dừng bằng nút hay `Esc`), một bảng nhỏ cho lưu thêm các ảnh đó thành một GIF động, các khung theo
+  đúng thứ tự đã chụp (`region-snap-20261020-101500.gif`, cạnh các tệp đánh số). Thời gian mỗi
+  khung mặc định bằng khoảng cách giữa các lần chụp và chỉnh được từ 50 ms đến 5 giây; GIF lặp mãi
+  trừ khi bỏ chọn **Lặp mãi** (khi đó chỉ chạy một lần); kích thước có thể là 100, 75 hoặc 50 % để
+  tệp nhỏ hơn. Bảng hiện kích thước GIF theo pixel và dung lượng ước tính, rồi khung đang được làm.
+  GIF được tạo ngay trong tiện ích, từng phần một để trang vẫn mượt; đóng bảng hoặc nhấn `Esc` sẽ
+  dừng. Mỗi khung giữ tối đa 256 màu (giữ nguyên màu nếu ảnh không quá số đó), và góc bo vẫn
+  trong suốt. Khung làm đẹp không áp dụng cho các khung GIF. Một GIF có tối đa 300 khung và tổng
+  60 triệu pixel (số khung × rộng × cao sau khi thu nhỏ): lớn hơn thì cần chọn kích thước nhỏ hơn.
 - **Hẹn giờ chụp** 3, 5 hoặc 10 giây (trong cài đặt) đếm ngược trước khi chụp vùng chọn, đủ để
   mở menu hoặc rê chuột lên một phần tử. `Esc` dừng đếm ngược và giữ nguyên vùng chọn.
 - Trang cài đặt (popup → **Cài đặt**) cho chọn định dạng ảnh (PNG, JPEG hoặc WebP), tắt bo góc, đặt
@@ -185,6 +195,7 @@ Chi tiết ranh giới module và hướng dẫn mở rộng nằm tại [`docs/
 - `shared.js` là contract duy nhất cho message, state, command và phím tắt giữa các context.
 - `annotations.js` chứa các nét đánh dấu: hình học của chúng và cách vẽ lên ảnh đã cắt; cũng không truy cập DOM và được unit test độc lập.
 - `schedule.js` quyết định khi nào tới lượt một ảnh chụp liên tiếp hoặc một ảnh chụp khi thay đổi (thời gian lắng, thời gian chờ tối đa, giới hạn chụp của Chrome); đồng hồ và bộ hẹn giờ được truyền vào nên unit test không phải chờ.
+- `gif.js` ghi một lượt chụp liên tiếp thành GIF động: bộ mã hóa LZW và bộ giảm màu riêng (giữ màu gốc nếu đủ ít, nếu không thì median cut), không dùng thư viện. Nó làm việc trên bộ đệm RGBA thuần theo từng bước để trang được nghỉ xen giữa, và được unit test bằng một bộ đọc GIF riêng của test.
 - `geometry.js` chứa toàn bộ phép tính vùng, resize, di chuyển và tỷ lệ crop; module này không truy cập DOM và được unit test độc lập.
 - `content.js` chỉ tồn tại trong tab sau khi người dùng yêu cầu chọn vùng.
 - Các sự kiện chuột tốc độ cao được gộp và render tối đa một lần trong mỗi animation frame.

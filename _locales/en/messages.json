@@ -233,5 +233,48 @@
   "optionsWatchLimit": { "message": "Stop after this many shots" },
   "optionsWatchHint": {
     "message": "While watching, the region is saved each time its content changes, up to this many shots. The toolbar button or Esc stops it sooner."
-  }
+  },
+  "overlayGifTitle": { "message": "Save the burst as a GIF" },
+  "overlayGifClose": { "message": "Close" },
+  "overlayGifShots": {
+    "message": "$COUNT$ shots, $WIDTH$ × $HEIGHT$ px, in the order they were taken",
+    "placeholders": {
+      "count": { "content": "$1" },
+      "width": { "content": "$2" },
+      "height": { "content": "$3" }
+    }
+  },
+  "overlayGifDelay": { "message": "Time per frame (ms)" },
+  "overlayGifScale": { "message": "Size" },
+  "overlayGifLoop": { "message": "Loop forever" },
+  "overlayGifEstimate": {
+    "message": "$WIDTH$ × $HEIGHT$ px, about $SIZE$.",
+    "placeholders": {
+      "width": { "content": "$1" },
+      "height": { "content": "$2" },
+      "size": { "content": "$3" }
+    }
+  },
+  "overlayGifTooLarge": {
+    "message": "Too large for a GIF at this size: choose a smaller size, or a smaller region."
+  },
+  "overlayGifDropped": {
+    "message": "Only the first $COUNT$ shots go into the GIF.",
+    "placeholders": { "count": { "content": "$1" } }
+  },
+  "overlayGifSave": { "message": "Save as GIF" },
+  "overlayGifProgress": {
+    "message": "Making the GIF: frame $FRAME$ of $TOTAL$ ($SIZE$ so far)…",
+    "placeholders": {
+      "frame": { "content": "$1" },
+      "total": { "content": "$2" },
+      "size": { "content": "$3" }
+    }
+  },
+  "overlayGifSaved": {
+    "message": "GIF saved ($SIZE$)",
+    "placeholders": { "size": { "content": "$1" } }
+  },
+  "overlayGifError": { "message": "Could not make the GIF" },
+  "overlayGifCancelled": { "message": "Stopped making the GIF" }
 }

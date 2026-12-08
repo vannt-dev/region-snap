@@ -118,6 +118,17 @@ flowchart TB
 - The shots of a burst or a watch are downloaded as numbered files that share one timestamp
   (`region-snap-20261020-101500-01.png`, `-02`, …), in the chosen format, even when the default
   action is copy. Chrome may ask once to allow the site several downloads.
+- **Save as GIF**: when a burst of two shots or more ends (done, or stopped with the button or
+  `Esc`), a panel offers to save its shots as one animated GIF as well, frames in the order they
+  were taken (`region-snap-20261020-101500.gif`, next to the numbered files). The time per frame
+  starts at the burst's interval and can be set from 50 ms to 5 s; the GIF loops forever unless
+  **Loop forever** is cleared (then it plays once); its size can be 100, 75 or 50 % to keep the
+  file small. The panel shows the GIF's size in pixels and an estimate of its file size, then
+  the frame it is on while it is made. The GIF is written inside the extension, a part at a time
+  so the page stays responsive; closing the panel or `Esc` stops it. Each frame keeps up to 256
+  colours (the exact ones when the shot has no more), and the cut corners stay see-through. The
+  beautify frame is not applied to GIF frames. A GIF takes at most 300 frames and 60 million
+  pixels in all (frames × width × height after scaling): a larger one asks for a smaller size.
 - A **capture delay** of 3, 5 or 10 seconds (settings) counts down before a region is captured,
   which leaves time to open a menu or hover something. `Esc` stops the countdown and keeps the
   region.
@@ -236,6 +247,9 @@ Module boundaries and extension guidelines live in
 - `schedule.js` decides when a burst shot or a capture on change is due (quiet time, longest
   wait, Chrome's capture rate). It takes its clock and timers as arguments and is unit tested
   without waiting.
+- `gif.js` writes a burst as an animated GIF: its own LZW encoder and colour reduction (exact
+  colours, else median cut), no library. It works on plain RGBA buffers in steps the page yields
+  between, and is unit tested with a GIF reader of the tests' own.
 - `content.js` only exists in a tab after the user requests region selection.
 - High-frequency pointer events are coalesced and rendered at most once per animation frame.
 - The overlay uses CSS custom properties and hardware-accelerated transforms, and never reads layout

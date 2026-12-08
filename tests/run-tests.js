@@ -5,6 +5,7 @@ require("./geometry.test.js");
 require("./annotations.test.js");
 require("./eyedropper.test.js");
 require("./schedule.test.js");
+require("./gif.test.js");
 require("./desktop-capture.test.js");
 require("./desktop-i18n.test.js");
 require("./desktop-ocr.test.js");

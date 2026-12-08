@@ -25,6 +25,7 @@ test("all extension entry files exist", () => {
     "geometry.js",
     "annotations.js",
     "schedule.js",
+    "gif.js",
     "content.js",
     "ocr.html",
     "ocr-offscreen.js",

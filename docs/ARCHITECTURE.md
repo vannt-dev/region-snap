@@ -30,6 +30,12 @@ framework or bundler, which keeps the Store package auditable. Most of the packa
 - `annotations.js` holds the marks' geometry and drawing, and `schedule.js` the timing of burst and
   capture-on-change shots. Both stay free of DOM and Chrome APIs; `schedule.js` takes its clock
   and timers as arguments.
+- `gif.js` encodes a burst's shots as an animated GIF (LZW and colour reduction written in the
+  repo, no library, nothing remote). It stays free of DOM and Chrome APIs: `content.js` decodes
+  one shot at a time onto a canvas and feeds the RGBA to the encoder's `frameSteps` generator,
+  yielding to the page every few milliseconds. The encoder runs in the page's content script
+  rather than the offscreen document, which would need every frame sent through the service
+  worker as a message.
 - `content.js` owns the selection lifecycle, overlay events, crop rendering, and local download. Its
   controller must remove every listener it creates when `destroy()` is called.
 - `popup.js` only renders current state and sends commands. It does not inject scripts or capture tabs
