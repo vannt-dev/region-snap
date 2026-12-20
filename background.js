@@ -1,4 +1,4 @@
-/*! SPDX-License-Identifier: MIT | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
+/*! SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0 | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
 // jsQR is a build-time copy (vendor/), so the worker runs from dist/, as the README says.
 importScripts("shared.js", "geometry.js", "qr-code.js", "vendor/jsqr/jsQR.js");
 

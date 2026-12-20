@@ -1,4 +1,4 @@
-/*! SPDX-License-Identifier: MIT | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
+/*! SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0 | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
 // The editor page: opens an image file, a pasted image or a dropped one, and hands it to the
 // overlay's marking tools. Everything stays in this tab; nothing is uploaded.
 const Geometry = globalThis.RegionSnapGeometry;

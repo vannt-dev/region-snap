@@ -314,3 +314,14 @@ SmartScreen warns before it runs (More info, then Run anyway).
 
 Per current Chrome Web Store requirements, the asset set includes a 128×128 icon, a 440×280 small
 promo tile, two 1280×800 screenshots, and an optional 1400×560 marquee.
+
+## License
+
+Source-available under the [PolyForm Shield License 1.0.0](LICENSE). You may use Region Snap for free,
+at work too, and read, change and share the code under its terms. You may not use the code to provide
+a product that competes with this one, even a free one: publishing a renamed copy to an extension
+store is not allowed.
+
+This summary is not the license; the [LICENSE](LICENSE) file is what applies. Versions up to and
+including 1.11.0 were released under the MIT License and stay under it. The bundled libraries and
+fonts keep their own licenses.

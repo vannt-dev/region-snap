@@ -234,3 +234,9 @@ Bộ cài Windows được tạo tại `release/Region-Snap-Setup-<version>.exe`
 - CI kiểm tra format, lint, test, build, manifest và asset; workflow release tạo GitHub Release khi push tag `v<version>`.
 
 Theo yêu cầu hiện hành của Chrome Web Store, bộ asset đã gồm icon 128×128, small promo 440×280, hai screenshot 1280×800 và marquee 1400×560 tùy chọn.
+
+## Giấy phép
+
+Mã nguồn được công khai theo giấy phép [PolyForm Shield License 1.0.0](LICENSE). Bạn được dùng Region Snap miễn phí, kể cả trong công việc, và được đọc, sửa, chia sẻ mã nguồn theo các điều khoản của giấy phép. Không được dùng mã nguồn để cung cấp một sản phẩm cạnh tranh với Region Snap, kể cả sản phẩm miễn phí: không được đổi tên rồi đăng bản sao lên cửa hàng extension.
+
+Đoạn trên chỉ là tóm tắt; nội dung có hiệu lực là tệp [LICENSE](LICENSE). Các phiên bản đến hết 1.11.0 được phát hành theo giấy phép MIT và vẫn giữ giấy phép đó. Các thư viện và phông chữ đi kèm giữ giấy phép riêng của chúng.

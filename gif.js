@@ -1,4 +1,4 @@
-/*! SPDX-License-Identifier: MIT | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
+/*! SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0 | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
 ((scope) => {
   // Writes the shots of a burst as an animated GIF (GIF89a), inside the extension: no library,
   // no network. Each frame gets its own colour table of up to 256 colours: the frame's exact

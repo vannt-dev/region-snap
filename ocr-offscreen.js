@@ -1,4 +1,4 @@
-/*! SPDX-License-Identifier: MIT | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
+/*! SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0 | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
 // Runs in the offscreen document the service worker opens while text is read from an image.
 // Tesseract's worker, its WebAssembly cores and the language models are all files of the
 // extension (vendor/tesseract/); every path is given, so nothing is fetched from the network.

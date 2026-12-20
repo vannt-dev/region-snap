@@ -1,4 +1,4 @@
-/*! SPDX-License-Identifier: MIT | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
+/*! SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0 | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
 // Reading a QR code in a captured region: the pixels go to the bundled jsQR decoder, and the
 // decoded text is described so the overlay can show it safely. The text comes from whatever
 // the region shows, so it is untrusted: it is only ever shown as plain text, and only an http
