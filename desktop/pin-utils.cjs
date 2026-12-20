@@ -1,4 +1,4 @@
-/*! SPDX-License-Identifier: MIT | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
+/*! SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0 | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
 // Size, zoom, opacity and drag maths for pinned captures. Pure functions so they can be tested
 // without Electron; main.cjs clamps every value from a pin window through them.
 

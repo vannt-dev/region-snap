@@ -43,6 +43,7 @@ export const VENDOR_FILES = Object.freeze({
 
 export const RUNTIME_FILES = Object.freeze([
   "manifest.json",
+  "LICENSE",
   "shared.js",
   "background.js",
   "geometry.js",

@@ -1,4 +1,4 @@
-/*! SPDX-License-Identifier: MIT | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
+/*! SPDX-License-Identifier: LicenseRef-PolyForm-Shield-1.0.0 | Copyright (c) 2026 vannt-dev | github.com/vannt-dev/region-snap */
 // Offline text recognition for the desktop app. Tesseract runs in a Node worker thread with the
 // English and Vietnamese models shipped inside the app; nothing is fetched over the network.
 const fs = require("node:fs/promises");

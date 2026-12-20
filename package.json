@@ -6,7 +6,7 @@
   "description": "Region screenshot utility for Windows and Chrome",
   "main": "desktop/main.cjs",
   "author": "vannt-dev",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "https://github.com/vannt-dev/region-snap.git"
@@ -40,6 +40,7 @@
       "output": "release"
     },
     "files": [
+      "LICENSE",
       "desktop/**/*",
       "geometry.js",
       "ocr-text.js",
