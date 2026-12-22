@@ -108,3 +108,7 @@ test("copes with empty and odd input", () => {
   assert.deepEqual(findSensitive(undefined, ALL), []);
   assert.deepEqual(findSensitive("plain words only", undefined), []);
 });
+
+test("uses the same type ids as the settings", () => {
+  assert.deepEqual([...SENSITIVE_TYPES], [...require("../shared.js").AUTO_HIDE_TYPES]);
+});

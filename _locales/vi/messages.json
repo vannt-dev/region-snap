@@ -181,6 +181,15 @@
   "optionsAction": { "message": "Hành động mặc định" },
   "optionsActionDownload": { "message": "Tải ảnh về" },
   "optionsActionCopy": { "message": "Sao chép vào clipboard" },
+  "optionsAutoHide": { "message": "Che tự động" },
+  "optionsAutoHideHint": {
+    "message": "Những loại nút Che tự động sẽ che. Chỉ xét chữ của trang, không xét chữ trong ảnh. Việc tìm chạy ngay trong trang, không gửi gì đi đâu."
+  },
+  "autoHideEmail": { "message": "Địa chỉ email" },
+  "autoHidePhone": { "message": "Số điện thoại" },
+  "autoHideCard": { "message": "Số thẻ" },
+  "autoHideIp": { "message": "Địa chỉ IP" },
+  "autoHideToken": { "message": "Token và khóa" },
   "optionsActionHint": {
     "message": "Áp dụng cho phím Enter, phím tắt và popup. Các nút trên thanh công cụ luôn làm đúng tên của chúng."
   },

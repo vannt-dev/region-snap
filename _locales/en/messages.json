@@ -189,6 +189,15 @@
   "optionsAction": { "message": "Default action" },
   "optionsActionDownload": { "message": "Download the image" },
   "optionsActionCopy": { "message": "Copy to the clipboard" },
+  "optionsAutoHide": { "message": "Auto-hide" },
+  "optionsAutoHideHint": {
+    "message": "What the Auto-hide button covers. Only the text of the page is checked, not text inside images. The search runs in the page and nothing is sent anywhere."
+  },
+  "autoHideEmail": { "message": "Email addresses" },
+  "autoHidePhone": { "message": "Phone numbers" },
+  "autoHideCard": { "message": "Card numbers" },
+  "autoHideIp": { "message": "IP addresses" },
+  "autoHideToken": { "message": "Tokens and keys" },
   "optionsActionHint": {
     "message": "Used by Enter, the keyboard shortcut and the popup. The toolbar buttons always do what they say."
   },

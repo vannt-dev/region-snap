@@ -33,6 +33,7 @@ test("stored settings fall back to defaults field by field", () => {
   assert.deepEqual(
     shared.normalizeSettings({ defaultAction: "copy", format: "webp", roundedCorners: false }),
     {
+      autoHideTypes: ["email", "phone", "card", "ip", "token"],
       burstCount: 5,
       burstInterval: 1,
       captureDelay: 0,
@@ -194,4 +195,25 @@ test("every gradient background has its colour stops, and solid uses the chosen 
     Object.keys(shared.FRAME_GRADIENTS).sort(),
     shared.FRAME_BACKGROUNDS.slice(1).sort(),
   );
+});
+
+test("auto-hide covers all five types by default", () => {
+  assert.deepEqual(shared.DEFAULT_SETTINGS.autoHideTypes, [
+    "email",
+    "phone",
+    "card",
+    "ip",
+    "token",
+  ]);
+  assert.deepEqual(
+    shared.normalizeSettings(null).autoHideTypes,
+    shared.DEFAULT_SETTINGS.autoHideTypes,
+  );
+});
+
+test("auto-hide types keep known ids once, in the fixed order", () => {
+  const normalize = (autoHideTypes) => shared.normalizeSettings({ autoHideTypes }).autoHideTypes;
+  assert.deepEqual(normalize(["ip", "email", "ip", "bogus"]), ["email", "ip"]);
+  assert.deepEqual(normalize("email"), shared.DEFAULT_SETTINGS.autoHideTypes);
+  assert.deepEqual(normalize([]), []);
 });
