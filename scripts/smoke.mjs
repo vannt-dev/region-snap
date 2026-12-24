@@ -87,7 +87,7 @@ try {
       globalThis.chrome = {
         i18n: { getMessage: (key) => key },
         runtime: {
-          getManifest: () => ({ version: "1.11.1" }),
+          getManifest: () => ({ version: "1.12.0" }),
           onMessage: {
             addListener: (listener) => { globalThis.__regionSnapListener = listener; },
             removeListener: (listener) => {
