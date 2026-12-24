@@ -1495,14 +1495,25 @@ try {
         <input value="a@b.co" style="display: block; width: 200px; height: 24px">
         <div style="width: 80px; word-break: break-all">ab@example.org</div>
       </div>
-      <p style="position: absolute; left: 40px; top: 400px; margin: 0">outside@example.com</p>`;
+      <div id="hide-clipped" style="position: absolute; left: 340px; top: 180px; width: 120px; overflow: hidden; white-space: nowrap; font: 16px/20px monospace">${token}</div>
+      <select id="hide-select" style="position: absolute; left: 340px; top: 220px; width: 240px"><option>me@example.com</option></select>
+      <p style="position: absolute; left: 40px; top: 400px; margin: 0">outside@example.com</p>
+      <p id="hide-edge" style="position: absolute; left: 600px; top: 260px; margin: 0; font: 16px/20px monospace">someone.with.a.long.name@example.com</p>`;
+    const shadow = document.createElement("div");
+    shadow.style.cssText = "position: absolute; left: 340px; top: 300px";
+    shadow.attachShadow({ mode: "open" }).append("shadow@example.com");
+    document.body.append(shadow);
     globalThis.scrollTo(0, 0);
   }, "ghp_a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2");
   await selectArea({ x: 30, y: 30 }, { x: 700, y: 340 });
   const autoCovers = targetPage.locator(".region-snap-hide[data-auto]");
   await targetPage.locator(".region-snap-auto-hide").click();
   await targetPage.locator(".region-snap-toast", { hasText: "overlayAutoHideDone" }).waitFor();
-  assert.equal(await autoCovers.count(), 6, "email, card, token, field and a wrapped email");
+  assert.equal(
+    await autoCovers.count(),
+    10,
+    "email, card, token, field, a wrapped email, a clipped token, a drop-down, shadow text and an email cut by the region's edge",
+  );
   const emailBox = await targetPage.locator("#hide-email").boundingBox();
   const coverBoxes = await autoCovers.evaluateAll((covers) =>
     covers.map((cover) => cover.getBoundingClientRect().toJSON()),
@@ -1516,6 +1527,13 @@ try {
         cover.bottom >= box.y + box.height,
     );
   assert.ok(covering(emailBox), "the email is covered whole");
+  assert.ok(
+    covering(await targetPage.locator("#hide-clipped").boundingBox()),
+    "the part of a clipped token that shows is covered",
+  );
+  assert.ok(covering(await targetPage.locator("#hide-select").boundingBox()), "the drop-down");
+  const edgeBox = await targetPage.locator("#hide-edge").boundingBox();
+  assert.ok(covering({ ...edgeBox, width: 700 - edgeBox.x }), "the email up to the region's edge");
   const dateBox = await targetPage.locator("#hide-date").boundingBox();
   const dateCentre = { x: dateBox.x + dateBox.width / 2, y: dateBox.y + dateBox.height / 2 };
   assert.ok(
@@ -1529,10 +1547,10 @@ try {
     "the date is not covered",
   );
   await targetPage.locator(".region-snap-auto-hide").click();
-  assert.equal(await autoCovers.count(), 6, "a second press adds no duplicate covers");
+  assert.equal(await autoCovers.count(), 10, "a second press adds no duplicate covers");
   // With no tool held, a click on an automatic cover removes it.
   await targetPage.mouse.click(emailBox.x + emailBox.width / 2, emailBox.y + emailBox.height / 2);
-  assert.equal(await autoCovers.count(), 5, "a click removes one automatic cover");
+  assert.equal(await autoCovers.count(), 9, "a click removes one automatic cover");
   assert.equal(
     await targetPage.locator('#region-snap-root[data-mode="locked"]').count(),
     1,
@@ -1544,9 +1562,9 @@ try {
   await targetPage.mouse.down();
   await targetPage.mouse.move(460, 330, { steps: 4 });
   await targetPage.mouse.up();
-  assert.equal(await targetPage.locator(".region-snap-hide").count(), 6);
+  assert.equal(await targetPage.locator(".region-snap-hide").count(), 10);
   await targetPage.keyboard.press("Control+z");
-  assert.equal(await targetPage.locator(".region-snap-hide").count(), 5);
+  assert.equal(await targetPage.locator(".region-snap-hide").count(), 9);
   await targetPage.keyboard.press("Escape");
   await targetPage.keyboard.press("Escape");
   await targetPage.locator("#region-snap-root").waitFor({ state: "detached" });

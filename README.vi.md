@@ -45,7 +45,8 @@ bản nào không có ở đó thì không phải do vannt-dev phát hành.
   trong trang; không gửi hay lưu gì. Khi không cầm công cụ nào, bấm vào một vùng che để bỏ nó.
   Trang cài đặt cho chọn tìm loại nào trong năm loại. Đây là trợ giúp, không phải bảo đảm: chữ
   trong ảnh, canvas và khung nhúng không được xét, giá trị bị trang chia ra nhiều phần tử cũng
-  vậy, nên hãy xem lại vùng chọn trước khi chia sẻ.
+  vậy, nên hãy xem lại vùng chọn trước khi chia sẻ. Vùng che đứng yên tại chỗ: hãy bấm lại sau
+  khi cuộn trang hoặc đổi vùng chọn; chụp vùng cuộn thì phần ngoài tầm nhìn không được xét.
 - **Chữ** `T` thêm ghi chú: bấm trong vùng chọn rồi gõ; `Enter` để giữ, `Shift+Enter` xuống dòng,
   `Esc` để hủy. Bấm vào ghi chú để sửa, kéo để di chuyển, và chọn cỡ nhỏ, vừa hoặc lớn bằng nút
   `A`. **Bước** `①` đặt các vòng tròn đánh số 1, 2, 3… sau mỗi lần bấm; hoàn tác bỏ bước cuối và

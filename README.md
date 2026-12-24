@@ -73,7 +73,9 @@ flowchart TB
   address or a token in the region with the same mosaic, in one click. It reads the page's own
   text, in the page; nothing is sent or kept. With no tool held, click a cover to remove it. Settings choose which of the five types it looks for. It is
   a help, not a guarantee: text inside images, canvases and frames is not checked, and neither is
-  a value the page splits over several elements, so look the region over before you share it.
+  a value the page splits over several elements, so look the region over before you share it. The covers
+  stay where they were put: press the button again after you scroll the page or change the region,
+  and before a scrolling capture, whose parts out of view are not checked.
 - **Text** `T` adds a note: click inside the region and type; `Enter` keeps it, `Shift+Enter`
   starts a new line and `Esc` cancels. Click a note to change it, drag it to move it, and pick
   small, medium or large with the `A` button. **Steps** `①` drop numbered circles 1, 2, 3… with

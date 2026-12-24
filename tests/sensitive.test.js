@@ -26,6 +26,67 @@ test("finds phone numbers in common formats", () => {
   }
 });
 
+test("finds phone numbers with brackets, no-break spaces and typographic dashes", () => {
+  for (const phone of [
+    "+1 (415) 555-2671",
+    "(+84) 912 345 678",
+    "+84 (0)912 345 678",
+    "+44 (0)20 7946 0958",
+    "0912\u00a0345\u00a0678",
+    "0912\u2013345\u2013678",
+    "0170 123 456 78",
+  ]) {
+    assert.deepEqual(found(`Call ${phone} today`, "phone"), [phone], phone);
+  }
+});
+
+test("finds both of two phone numbers side by side", () => {
+  assert.deepEqual(found("0912345678/0987654321", "phone"), ["0912345678", "0987654321"]);
+  assert.deepEqual(found("0912 345 678 / 0987 654 321", "phone"), ["0912 345 678", "0987 654 321"]);
+  assert.deepEqual(found("0912 345 678 0987 654 321", "phone"), ["0912 345 678", "0987 654 321"]);
+  assert.deepEqual(found("+84 912 345 678 0987 654 321", "phone"), [
+    "+84 912 345 678",
+    "0987 654 321",
+  ]);
+});
+
+test("does not take a date with its time for a phone number", () => {
+  for (const text of [
+    "05.12.2026 08:30",
+    "05-12-2026 14:30",
+    "05/12/2026 08:30",
+    "2026-12-05 08:30",
+  ]) {
+    assert.deepEqual(findSensitive(text, ALL), [], text);
+  }
+});
+
+test("finds a card number grouped with no-break spaces", () => {
+  const card = "4111\u00a01111\u00a01111\u00a01111";
+  assert.deepEqual(found(`Card ${card}`, "card"), [card]);
+});
+
+test("finds an IPv6 address next to a colon", () => {
+  assert.deepEqual(found("64 bytes from 2001:db8::1: icmp_seq=1", "ip"), ["2001:db8::1"]);
+  assert.deepEqual(found("addr:2001:db8::1", "ip"), ["2001:db8::1"]);
+  for (const text of ["std::dec", "foo::bad::c", "time:12:30:45"]) {
+    assert.deepEqual(found(text, "ip"), [], text);
+  }
+});
+
+test("finds a bearer token in any case, not a word after Bearer", () => {
+  assert.deepEqual(found("authorization: bearer abc.DEF_123-xyz", "token"), ["abc.DEF_123-xyz"]);
+  assert.deepEqual(found("Bearer authentication is used", "token"), []);
+});
+
+test("stays fast on long text", () => {
+  const started = performance.now();
+  findSensitive(`Bearer${" ".repeat(200_000)}`, ALL);
+  assert.equal(findSensitive("10.0.0.1 ".repeat(40_000), ALL).length, 40_000);
+  const took = performance.now() - started;
+  assert.ok(took < 2000, `took ${Math.round(took)} ms`);
+});
+
 test("does not take dates, times, versions, money or ids for phone numbers", () => {
   for (const text of [
     "22/12/2026",

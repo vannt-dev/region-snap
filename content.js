@@ -1587,9 +1587,10 @@
     );
   }
 
-  // Walks the text the page shows inside `area`: `onText(node, range, isShown)` for each text
-  // node that reaches into it, `onField(element, box)` for each text field whose centre is in it.
-  // `isShown(box)` tells whether a box of that node shows in the area, not clipped away.
+  // Walks the text the page shows inside `area`: `onText(node, range, isShown, visiblePart)` for each text
+  // node that reaches into it, `onField(element, box, isShown, visiblePart)` for each filled text
+  // field and drop-down. `isShown(box)` tells whether the centre of a box shows in the area, not
+  // clipped away; `visiblePart(box)` gives the part of it that shows, or null.
   function forEachVisibleText(area, onText, onField) {
     const visibleAreas = new Map();
     // The part of the viewport an element's content can show in: clipped by every scrolling
@@ -1614,28 +1615,43 @@
       visibleAreas.set(element, result);
       return result;
     };
-    const shown = (element, box) => {
+    const shownIn = (element) => (box) => {
       const clip = visibleArea(element);
-      return Boolean(clip) && Geometry.boxCenterInRect(box, clip);
+      return (
+        Boolean(clip) && Geometry.boxCenterInRect(box, area) && Geometry.boxCenterInRect(box, clip)
+      );
+    };
+    const visiblePartIn = (element) => (box) => {
+      const clip = visibleArea(element);
+      if (!clip || !intersects(box, clip)) return null;
+      const left = Math.max(box.left, clip.left);
+      const top = Math.max(box.top, clip.top);
+      return {
+        left,
+        top,
+        width: Math.min(box.left + box.width, clip.left + clip.width) - left,
+        height: Math.min(box.top + box.height, clip.top + clip.height) - top,
+      };
     };
     const range = document.createRange();
 
     const readTextNode = (node) => {
-      const parent = node.parentElement;
+      // Text right under a shadow root belongs to the element that hosts it.
+      const parent = node.parentElement || node.parentNode?.host;
       if (!parent || !node.nodeValue.trim() || SKIPPED_TEXT_PARENTS.has(parent.tagName)) return;
       range.selectNodeContents(node);
       if (!intersects(range.getBoundingClientRect(), area)) return;
       if (getComputedStyle(parent).visibility !== "visible") return;
-      onText(node, range, (box) => Geometry.boxCenterInRect(box, area) && shown(parent, box));
+      onText(node, range, shownIn(parent), visiblePartIn(parent));
     };
 
     const readField = (element) => {
       if (element instanceof HTMLInputElement && !TEXT_FIELD_TYPES.has(element.type)) return;
       if (!element.value.trim()) return;
       const box = element.getBoundingClientRect();
-      if (!Geometry.boxCenterInRect(box, area) || !shown(element, box)) return;
+      if (!intersects(box, area)) return;
       if (getComputedStyle(element).visibility !== "visible") return;
-      onField(element, box);
+      onField(element, box, shownIn(element), visiblePartIn(element));
     };
 
     const visit = (node) => {
@@ -1644,7 +1660,11 @@
           readTextNode(child);
         } else if (child.nodeType === Node.ELEMENT_NODE) {
           if (isOwnElement(child)) continue;
-          if (child instanceof HTMLInputElement || child instanceof HTMLTextAreaElement) {
+          if (
+            child instanceof HTMLInputElement ||
+            child instanceof HTMLTextAreaElement ||
+            child instanceof HTMLSelectElement
+          ) {
             readField(child);
             continue;
           }
@@ -1681,7 +1701,8 @@
           });
         }
       },
-      (element, box) => {
+      (element, box, isShown) => {
+        if (element instanceof HTMLSelectElement || !isShown(box)) return;
         fragments.push({
           text: element.value,
           left: box.left,
@@ -1716,22 +1737,26 @@
     };
     forEachVisibleText(
       area,
-      (node, range, isShown) => {
+      (node, range, _isShown, visiblePart) => {
         for (const find of Sensitive.findSensitive(node.nodeValue, types)) {
           range.setStart(node, find.start);
           range.setEnd(node, find.end);
-          const lines = [...range.getClientRects()].filter(
-            (box) => box.width > 0 && box.height > 0 && isShown(box),
-          );
+          // Unlike Copy text, any part that shows counts: half a key is still worth hiding.
+          const lines = [...range.getClientRects()].map(visiblePart).filter(Boolean);
           if (!lines.length) continue;
           for (const box of lines) add(box, find.type);
           count(find.type);
         }
       },
-      (element, box) => {
-        const [find] = Sensitive.findSensitive(element.value, types);
-        if (!find) return;
-        add(box, find.type);
+      (element, box, _isShown, visiblePart) => {
+        const text =
+          element instanceof HTMLSelectElement
+            ? [...element.selectedOptions].map((option) => option.label).join("\n")
+            : element.value;
+        const [find] = Sensitive.findSensitive(text, types);
+        const part = find && visiblePart(box);
+        if (!part) return;
+        add(part, find.type);
         count(find.type);
       },
     );
@@ -1776,10 +1801,12 @@
       showToast(t("overlaySelectFirst"), "error");
       return;
     }
-    if (capturing || imageSource) return;
+    // During the countdown before a capture the marks may still change, so covers may be added.
+    const busy = () => capturing && !stopCountdown;
+    if (busy() || imageSource) return;
     commitEditor();
     const { autoHideTypes } = await loadSettings();
-    if (!root || state !== STATE.LOCKED || !rect) return;
+    if (!root || state !== STATE.LOCKED || !rect || busy()) return;
     if (!autoHideTypes.length) {
       showToast(t("overlayAutoHideNoTypes"), "error");
       return;
