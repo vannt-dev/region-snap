@@ -30,6 +30,8 @@ framework or bundler, which keeps the Store package auditable. Most of the packa
 - `annotations.js` holds the marks' geometry and drawing, and `schedule.js` the timing of burst and
   capture-on-change shots. Both stay free of DOM and Chrome APIs; `schedule.js` takes its clock
   and timers as arguments.
+- `sensitive.js` finds emails, phone numbers, card numbers, IP addresses and tokens in a string for
+  Auto-hide. It only reads the text it is given: `content.js` walks the page and places the covers.
 - `gif.js` encodes a burst's shots as an animated GIF (LZW and colour reduction written in the
   repo, no library, nothing remote). It stays free of DOM and Chrome APIs: `content.js` decodes
   one shot at a time onto a canvas and feeds the RGBA to the encoder's `frameSteps` generator,

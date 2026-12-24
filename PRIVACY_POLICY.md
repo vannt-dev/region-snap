@@ -1,6 +1,6 @@
 # Privacy Policy for Region Snap
 
-Last updated: November 24, 2026
+Last updated: December 24, 2026
 
 ## Overview
 
@@ -15,8 +15,9 @@ Region Snap captures a user-selected portion of the currently visible browser ta
 - The resulting image is downloaded directly to the user's device, or placed on the clipboard when the user chooses to copy it.
 - When the user picks Text from image, the text in the selected region is recognised inside the browser by the text recognition that ships with the extension, and only the text is placed on the clipboard. The image is not sent anywhere.
 - When the user picks QR code, the code in the selected region is decoded inside the browser by the decoder that ships with the extension. Its text is only shown to the user; it is copied, or a web address opened in a new tab, only when the user clicks to do so.
+- When the user picks Auto-hide, the text of the page inside the selected region is searched in the page for email addresses, phone numbers, card numbers, IP addresses and tokens, only to cover them in the image. What it finds is not stored or sent anywhere.
 - To capture the last region again, Region Snap keeps, for each tab, the position and size of the last region captured there in the browser's session storage, which is held in memory and cleared when the browser closes. No page address, page content or image is kept with it.
-- Region Snap stores its preferences on the device (image format, rounded corners, file name prefix, default action, capture delay, burst and capture-on-change counts, and the last mark and highlighter colours). They never leave the device.
+- Region Snap stores its preferences on the device (image format, rounded corners, file name prefix, default action, capture delay, burst and capture-on-change counts, the types Auto-hide looks for, and the last mark and highlighter colours). They never leave the device.
 
 ## Permission usage
 

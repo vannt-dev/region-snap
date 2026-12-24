@@ -69,6 +69,11 @@ flowchart TB
   mark. With a tool chosen a drag inside the region draws; `Esc` puts the tool down and the page is
   interactive again. The marks are drawn into the image at its own resolution, and the hidden
   area's detail is not in the saved file.
+- **Auto-hide** `✱` covers what looks like an email address, a phone number, a card number, an IP
+  address or a token in the region with the same mosaic, in one click. It reads the page's own
+  text, in the page; nothing is sent or kept. With no tool held, click a cover to remove it. Settings choose which of the five types it looks for. It is
+  a help, not a guarantee: text inside images, canvases and frames is not checked, and neither is
+  a value the page splits over several elements, so look the region over before you share it.
 - **Text** `T` adds a note: click inside the region and type; `Enter` keeps it, `Shift+Enter`
   starts a new line and `Esc` cancels. Click a note to change it, drag it to move it, and pick
   small, medium or large with the `A` button. **Steps** `①` drop numbered circles 1, 2, 3… with
@@ -247,6 +252,8 @@ Module boundaries and extension guidelines live in
 - `schedule.js` decides when a burst shot or a capture on change is due (quiet time, longest
   wait, Chrome's capture rate). It takes its clock and timers as arguments and is unit tested
   without waiting.
+- `sensitive.js` finds the text Auto-hide covers in a string it is given; it never touches the DOM
+  and is unit tested in isolation.
 - `gif.js` writes a burst as an animated GIF: its own LZW encoder and colour reduction (exact
   colours, else median cut), no library. It works on plain RGBA buffers in steps the page yields
   between, and is unit tested with a GIF reader of the tests' own.
