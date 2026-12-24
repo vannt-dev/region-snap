@@ -58,6 +58,19 @@
   "overlayToolArrow": { "message": "Vẽ mũi tên" },
   "overlayToolHighlight": { "message": "Tô sáng một vùng" },
   "overlayToolBox": { "message": "Vẽ khung" },
+  "overlayAutoHide": {
+    "message": "Tự che email, số điện thoại, số thẻ, IP và token trong chữ của trang"
+  },
+  "overlayAutoHideDone": {
+    "message": "Đã che $COUNT$ chỗ ($DETAIL$). Chỉ xét chữ của trang, không xét chữ trong ảnh. Bấm vào một vùng che để bỏ.",
+    "placeholders": { "count": { "content": "$1" }, "detail": { "content": "$2" } }
+  },
+  "overlayAutoHideNone": {
+    "message": "Không thấy thông tin nhạy cảm trong chữ của trang ở vùng này. Chữ trong ảnh không được xét."
+  },
+  "overlayAutoHideNoTypes": {
+    "message": "Che tự động chưa bật loại nào. Hãy chọn trong phần cài đặt."
+  },
   "overlayToolHide": { "message": "Che một vùng" },
   "overlayToolText": { "message": "Thêm chữ" },
   "overlayToolStep": { "message": "Đánh số các bước" },
@@ -181,6 +194,15 @@
   "optionsAction": { "message": "Hành động mặc định" },
   "optionsActionDownload": { "message": "Tải ảnh về" },
   "optionsActionCopy": { "message": "Sao chép vào clipboard" },
+  "optionsAutoHide": { "message": "Che tự động" },
+  "optionsAutoHideHint": {
+    "message": "Những loại nút Che tự động sẽ che. Chỉ xét chữ của trang, không xét chữ trong ảnh. Việc tìm chạy ngay trong trang, không gửi gì đi đâu."
+  },
+  "autoHideEmail": { "message": "Địa chỉ email" },
+  "autoHidePhone": { "message": "Số điện thoại" },
+  "autoHideCard": { "message": "Số thẻ" },
+  "autoHideIp": { "message": "Địa chỉ IP" },
+  "autoHideToken": { "message": "Token và khóa" },
   "optionsActionHint": {
     "message": "Áp dụng cho phím Enter, phím tắt và popup. Các nút trên thanh công cụ luôn làm đúng tên của chúng."
   },

@@ -40,6 +40,13 @@ bản nào không có ở đó thì không phải do vannt-dev phát hành.
   đã chọn công cụ, kéo trong vùng chọn để vẽ; nhấn `Esc` để bỏ công cụ và trang tương tác lại như
   thường. Nét vẽ được vẽ vào ảnh ở đúng độ phân giải của ảnh, và chi tiết trong vùng bị che không
   còn trong file đã lưu.
+- **Tự che** `✱` che những gì trông giống địa chỉ email, số điện thoại, số thẻ, địa chỉ IP hoặc
+  token trong vùng chọn bằng cùng kiểu mosaic, chỉ với một lần bấm. Tiện ích đọc chữ của trang ngay
+  trong trang; không gửi hay lưu gì. Khi không cầm công cụ nào, bấm vào một vùng che để bỏ nó.
+  Trang cài đặt cho chọn tìm loại nào trong năm loại. Đây là trợ giúp, không phải bảo đảm: chữ
+  trong ảnh, canvas và khung nhúng không được xét, giá trị bị trang chia ra nhiều phần tử cũng
+  vậy, nên hãy xem lại vùng chọn trước khi chia sẻ. Vùng che đứng yên tại chỗ: hãy bấm lại sau
+  khi cuộn trang hoặc đổi vùng chọn; chụp vùng cuộn thì phần ngoài tầm nhìn không được xét.
 - **Chữ** `T` thêm ghi chú: bấm trong vùng chọn rồi gõ; `Enter` để giữ, `Shift+Enter` xuống dòng,
   `Esc` để hủy. Bấm vào ghi chú để sửa, kéo để di chuyển, và chọn cỡ nhỏ, vừa hoặc lớn bằng nút
   `A`. **Bước** `①` đặt các vòng tròn đánh số 1, 2, 3… sau mỗi lần bấm; hoàn tác bỏ bước cuối và
@@ -195,6 +202,7 @@ Chi tiết ranh giới module và hướng dẫn mở rộng nằm tại [`docs/
 - `shared.js` là contract duy nhất cho message, state, command và phím tắt giữa các context.
 - `annotations.js` chứa các nét đánh dấu: hình học của chúng và cách vẽ lên ảnh đã cắt; cũng không truy cập DOM và được unit test độc lập.
 - `schedule.js` quyết định khi nào tới lượt một ảnh chụp liên tiếp hoặc một ảnh chụp khi thay đổi (thời gian lắng, thời gian chờ tối đa, giới hạn chụp của Chrome); đồng hồ và bộ hẹn giờ được truyền vào nên unit test không phải chờ.
+- `sensitive.js` tìm phần chữ mà Tự che cần che trong chuỗi được đưa vào; không truy cập DOM và được unit test độc lập.
 - `gif.js` ghi một lượt chụp liên tiếp thành GIF động: bộ mã hóa LZW và bộ giảm màu riêng (giữ màu gốc nếu đủ ít, nếu không thì median cut), không dùng thư viện. Nó làm việc trên bộ đệm RGBA thuần theo từng bước để trang được nghỉ xen giữa, và được unit test bằng một bộ đọc GIF riêng của test.
 - `geometry.js` chứa toàn bộ phép tính vùng, resize, di chuyển và tỷ lệ crop; module này không truy cập DOM và được unit test độc lập.
 - `content.js` chỉ tồn tại trong tab sau khi người dùng yêu cầu chọn vùng.

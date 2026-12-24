@@ -67,6 +67,7 @@ async function ensureInjected(tabId) {
           "shared.js",
           "geometry.js",
           "annotations.js",
+          "sensitive.js",
           "schedule.js",
           "gif.js",
           "content.js",

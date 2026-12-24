@@ -39,6 +39,9 @@ function paintFrameSwatches() {
 
 function readForm() {
   return normalizeSettings({
+    autoHideTypes: [...form.querySelectorAll('input[name="autoHideTypes"]:checked')].map(
+      (input) => input.value,
+    ),
     burstCount: Number(form.elements.burstCount.value),
     burstInterval: Number(form.elements.burstInterval.value),
     captureDelay: Number(form.elements.captureDelay.value),
@@ -57,6 +60,9 @@ function readForm() {
 }
 
 function fillForm(settings) {
+  for (const input of form.querySelectorAll('input[name="autoHideTypes"]')) {
+    input.checked = settings.autoHideTypes.includes(input.value);
+  }
   form.elements.burstCount.value = String(settings.burstCount);
   form.elements.burstInterval.value = String(settings.burstInterval);
   form.elements.watchLimit.value = String(settings.watchLimit);

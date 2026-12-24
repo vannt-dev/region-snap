@@ -79,8 +79,11 @@
   const FRAME_PADDINGS = Object.freeze([16, 32, 48, 64]);
   const FRAME_RADII = Object.freeze([0, 8, 12, 16, 24]);
   const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+  // What the Auto-hide button looks for in the page text; sensitive.js uses the same ids.
+  const AUTO_HIDE_TYPES = Object.freeze(["email", "phone", "card", "ip", "token"]);
 
   const DEFAULT_SETTINGS = Object.freeze({
+    autoHideTypes: AUTO_HIDE_TYPES,
     burstCount: 5,
     burstInterval: 1,
     captureDelay: 0,
@@ -122,6 +125,9 @@
       allowed.includes(value[key]) ? value[key] : DEFAULT_SETTINGS[key];
     const flag = (key) => (typeof value[key] === "boolean" ? value[key] : DEFAULT_SETTINGS[key]);
     return {
+      autoHideTypes: Array.isArray(value.autoHideTypes)
+        ? AUTO_HIDE_TYPES.filter((type) => value.autoHideTypes.includes(type))
+        : [...AUTO_HIDE_TYPES],
       burstCount: pick("burstCount", BURST_COUNTS),
       burstInterval: pick("burstInterval", BURST_INTERVALS),
       captureDelay: CAPTURE_DELAYS.includes(value.captureDelay)
@@ -162,6 +168,7 @@
 
   const api = Object.freeze({
     ALLOWED_PROTOCOLS: Object.freeze(["http:", "https:", "file:"]),
+    AUTO_HIDE_TYPES,
     BURST_COUNTS,
     BURST_INTERVALS,
     CAPTURE_ACTIONS,

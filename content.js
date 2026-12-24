@@ -9,9 +9,10 @@
   const Geometry = globalThis.RegionSnapGeometry;
   const Shared = globalThis.RegionSnapShared;
   const Annotations = globalThis.RegionSnapAnnotations;
+  const Sensitive = globalThis.RegionSnapSensitive;
   const Schedule = globalThis.RegionSnapSchedule;
   const Gif = globalThis.RegionSnapGif;
-  if (!Geometry || !Shared || !Annotations || !Schedule || !Gif) {
+  if (!Geometry || !Shared || !Annotations || !Sensitive || !Schedule || !Gif) {
     console.error("Region Snap: required modules are unavailable.");
     return;
   }
@@ -131,6 +132,13 @@
     step: "overlayToolStep",
     [EYEDROPPER]: "overlayToolEyedropper",
   };
+  const AUTO_HIDE_LABELS = {
+    email: "autoHideEmail",
+    phone: "autoHidePhone",
+    card: "autoHideCard",
+    ip: "autoHideIp",
+    token: "autoHideToken",
+  };
   const TOOL_HINTS = {
     text: "overlayTextHint",
     step: "overlayStepHint",
@@ -210,6 +218,7 @@
         (tool) =>
           `<button class="region-snap-tool" type="button" data-tool="${tool}" aria-pressed="false" title="${t(TOOL_LABELS[tool])}" aria-label="${t(TOOL_LABELS[tool])}">${TOOL_GLYPHS[tool]}</button>`,
       ).join("")}
+      <button class="region-snap-auto-hide" type="button" title="${t("overlayAutoHide")}" aria-label="${t("overlayAutoHide")}">✱</button>
       <span class="region-snap-colors" role="group" aria-label="${t("overlayColor")}">
         ${Object.keys(Annotations.MARK_COLORS)
           .map(
@@ -291,6 +300,9 @@
     });
     toolbar.querySelector(".region-snap-copy-text").addEventListener("click", (event) => {
       if (event.isTrusted) copyRegionText();
+    });
+    toolbar.querySelector(".region-snap-auto-hide").addEventListener("click", (event) => {
+      if (event.isTrusted) autoHideRegion();
     });
     toolbar.querySelector(".region-snap-read-text").addEventListener("click", (event) => {
       if (event.isTrusted) copyImageText();
@@ -446,6 +458,10 @@
       } else if (mark.tool === "hide") {
         const cover = document.createElement("div");
         cover.className = "region-snap-hide";
+        if (mark.auto) {
+          cover.dataset.auto = "true";
+          cover.dataset.index = String(marks.indexOf(mark));
+        }
         cover.style.setProperty("left", `${mark.left}px`, "important");
         cover.style.setProperty("top", `${mark.top}px`, "important");
         cover.style.setProperty("width", `${mark.width}px`, "important");
@@ -712,6 +728,18 @@
   }
 
   function onMarkDown(event) {
+    // With no tool held, a press on an automatic cover takes it away: that is how the covers
+    // Auto-hide adds are reviewed. Covers drawn by hand are only taken away by undo.
+    if (event.isTrusted && !activeTool && event.button === 0 && state === STATE.LOCKED) {
+      const cover = event.target.closest?.(".region-snap-hide[data-auto]");
+      const index = Number(cover?.dataset.index ?? -1);
+      if (marks[index]?.auto) {
+        stopPageEvent(event);
+        marks = marks.filter((_mark, position) => position !== index);
+        renderMarks();
+        return;
+      }
+    }
     if (
       !event.isTrusted ||
       !activeTool ||
@@ -1559,8 +1587,11 @@
     );
   }
 
-  function collectRegionText(area) {
-    const fragments = [];
+  // Walks the text the page shows inside `area`: `onText(node, range, isShown, visiblePart)` for each text
+  // node that reaches into it, `onField(element, box, isShown, visiblePart)` for each filled text
+  // field and drop-down. `isShown(box)` tells whether the centre of a box shows in the area, not
+  // clipped away; `visiblePart(box)` gives the part of it that shows, or null.
+  function forEachVisibleText(area, onText, onField) {
     const visibleAreas = new Map();
     // The part of the viewport an element's content can show in: clipped by every scrolling
     // or overflow-hidden box around it.
@@ -1584,51 +1615,43 @@
       visibleAreas.set(element, result);
       return result;
     };
-    const shown = (element, box) => {
+    const shownIn = (element) => (box) => {
       const clip = visibleArea(element);
-      return Boolean(clip) && Geometry.boxCenterInRect(box, clip);
+      return (
+        Boolean(clip) && Geometry.boxCenterInRect(box, area) && Geometry.boxCenterInRect(box, clip)
+      );
+    };
+    const visiblePartIn = (element) => (box) => {
+      const clip = visibleArea(element);
+      if (!clip || !intersects(box, clip)) return null;
+      const left = Math.max(box.left, clip.left);
+      const top = Math.max(box.top, clip.top);
+      return {
+        left,
+        top,
+        width: Math.min(box.left + box.width, clip.left + clip.width) - left,
+        height: Math.min(box.top + box.height, clip.top + clip.height) - top,
+      };
     };
     const range = document.createRange();
 
     const readTextNode = (node) => {
-      const parent = node.parentElement;
-      const value = node.nodeValue;
-      if (!parent || !value.trim() || SKIPPED_TEXT_PARENTS.has(parent.tagName)) return;
+      // Text right under a shadow root belongs to the element that hosts it.
+      const parent = node.parentElement || node.parentNode?.host;
+      if (!parent || !node.nodeValue.trim() || SKIPPED_TEXT_PARENTS.has(parent.tagName)) return;
       range.selectNodeContents(node);
       if (!intersects(range.getBoundingClientRect(), area)) return;
       if (getComputedStyle(parent).visibility !== "visible") return;
-      for (const match of value.matchAll(/\S+/g)) {
-        const start = match.index;
-        const end = start + match[0].length;
-        range.setStart(node, start);
-        range.setEnd(node, end);
-        const box = [...range.getClientRects()].find((item) => item.width > 0 && item.height > 0);
-        if (!box || !Geometry.boxCenterInRect(box, area) || !shown(parent, box)) continue;
-        fragments.push({
-          text: match[0],
-          left: box.left,
-          top: box.top,
-          width: box.width,
-          height: box.height,
-          spaceBefore: start > 0,
-          spaceAfter: end < value.length,
-        });
-      }
+      onText(node, range, shownIn(parent), visiblePartIn(parent));
     };
 
     const readField = (element) => {
       if (element instanceof HTMLInputElement && !TEXT_FIELD_TYPES.has(element.type)) return;
       if (!element.value.trim()) return;
       const box = element.getBoundingClientRect();
-      if (!Geometry.boxCenterInRect(box, area) || !shown(element, box)) return;
+      if (!intersects(box, area)) return;
       if (getComputedStyle(element).visibility !== "visible") return;
-      fragments.push({
-        text: element.value,
-        left: box.left,
-        top: box.top,
-        width: box.width,
-        height: box.height,
-      });
+      onField(element, box, shownIn(element), visiblePartIn(element));
     };
 
     const visit = (node) => {
@@ -1637,7 +1660,11 @@
           readTextNode(child);
         } else if (child.nodeType === Node.ELEMENT_NODE) {
           if (isOwnElement(child)) continue;
-          if (child instanceof HTMLInputElement || child instanceof HTMLTextAreaElement) {
+          if (
+            child instanceof HTMLInputElement ||
+            child instanceof HTMLTextAreaElement ||
+            child instanceof HTMLSelectElement
+          ) {
             readField(child);
             continue;
           }
@@ -1648,7 +1675,92 @@
       }
     };
     if (document.body) visit(document.body);
+  }
+
+  function collectRegionText(area) {
+    const fragments = [];
+    forEachVisibleText(
+      area,
+      (node, range, isShown) => {
+        const value = node.nodeValue;
+        for (const match of value.matchAll(/\S+/g)) {
+          const start = match.index;
+          const end = start + match[0].length;
+          range.setStart(node, start);
+          range.setEnd(node, end);
+          const box = [...range.getClientRects()].find((item) => item.width > 0 && item.height > 0);
+          if (!box || !isShown(box)) continue;
+          fragments.push({
+            text: match[0],
+            left: box.left,
+            top: box.top,
+            width: box.width,
+            height: box.height,
+            spaceBefore: start > 0,
+            spaceAfter: end < value.length,
+          });
+        }
+      },
+      (element, box, isShown) => {
+        if (element instanceof HTMLSelectElement || !isShown(box)) return;
+        fragments.push({
+          text: element.value,
+          left: box.left,
+          top: box.top,
+          width: box.width,
+          height: box.height,
+        });
+      },
+    );
     return Geometry.regionText(fragments);
+  }
+
+  // A cover reaches this far past the text it hides, so no edge of a letter shows.
+  const AUTO_HIDE_MARGIN = 2;
+
+  // The boxes Auto-hide covers in `area`: one per line of each sensitive find in the page text,
+  // the whole field for a text field holding one, with the count of finds per type.
+  function collectSensitiveAreas(area, types) {
+    const boxes = [];
+    const counts = {};
+    const right = area.left + area.width;
+    const bottom = area.top + area.height;
+    const add = (box, type) => {
+      const left = Math.max(area.left, box.left - AUTO_HIDE_MARGIN);
+      const top = Math.max(area.top, box.top - AUTO_HIDE_MARGIN);
+      const width = Math.min(right, box.left + box.width + AUTO_HIDE_MARGIN) - left;
+      const height = Math.min(bottom, box.top + box.height + AUTO_HIDE_MARGIN) - top;
+      if (width > 0 && height > 0) boxes.push({ left, top, width, height, type });
+    };
+    const count = (type) => {
+      counts[type] = (counts[type] || 0) + 1;
+    };
+    forEachVisibleText(
+      area,
+      (node, range, _isShown, visiblePart) => {
+        for (const find of Sensitive.findSensitive(node.nodeValue, types)) {
+          range.setStart(node, find.start);
+          range.setEnd(node, find.end);
+          // Unlike Copy text, any part that shows counts: half a key is still worth hiding.
+          const lines = [...range.getClientRects()].map(visiblePart).filter(Boolean);
+          if (!lines.length) continue;
+          for (const box of lines) add(box, find.type);
+          count(find.type);
+        }
+      },
+      (element, box, _isShown, visiblePart) => {
+        const text =
+          element instanceof HTMLSelectElement
+            ? [...element.selectedOptions].map((option) => option.label).join("\n")
+            : element.value;
+        const [find] = Sensitive.findSensitive(text, types);
+        const part = find && visiblePart(box);
+        if (!part) return;
+        add(part, find.type);
+        count(find.type);
+      },
+    );
+    return { boxes, counts };
   }
 
   // Writes text to the clipboard: the async API first, then a hidden textarea and
@@ -1679,6 +1791,48 @@
       field.remove();
       if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
     }
+  }
+
+  // Covers the emails, phone numbers, card numbers, IPs and tokens of the page text inside the
+  // region with hide marks. Only the page's own text is read, in the page; text inside images
+  // is not, and the toast says so.
+  async function autoHideRegion() {
+    if (state !== STATE.LOCKED || !rect) {
+      showToast(t("overlaySelectFirst"), "error");
+      return;
+    }
+    // During the countdown before a capture the marks may still change, so covers may be added.
+    const busy = () => capturing && !stopCountdown;
+    if (busy() || imageSource) return;
+    commitEditor();
+    const { autoHideTypes } = await loadSettings();
+    if (!root || state !== STATE.LOCKED || !rect || busy()) return;
+    if (!autoHideTypes.length) {
+      showToast(t("overlayAutoHideNoTypes"), "error");
+      return;
+    }
+    const { boxes, counts } = collectSensitiveAreas({ ...rect }, autoHideTypes);
+    if (!boxes.length) {
+      showToast(t("overlayAutoHideNone"));
+      return;
+    }
+    const key = (box) => [box.left, box.top, box.width, box.height].map(Math.round).join(",");
+    const covered = new Set(marks.filter((mark) => mark.auto).map(key));
+    const added = [];
+    for (const box of boxes) {
+      if (covered.has(key(box))) continue;
+      covered.add(key(box));
+      const { left, top, width, height } = box;
+      added.push({ tool: "hide", left, top, width, height, auto: true });
+    }
+    marks = [...marks, ...added];
+    renderMarks();
+    const total = Object.values(counts).reduce((sum, value) => sum + value, 0);
+    const detail = autoHideTypes
+      .filter((type) => counts[type])
+      .map((type) => `${t(AUTO_HIDE_LABELS[type])}: ${counts[type]}`)
+      .join(", ");
+    showToast(t("overlayAutoHideDone", [String(total), detail]), "info", { lasting: true });
   }
 
   // Puts the text inside the locked region on the clipboard. Like the desktop app: no image is

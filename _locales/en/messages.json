@@ -62,6 +62,19 @@
   "overlayToolArrow": { "message": "Draw an arrow" },
   "overlayToolBox": { "message": "Draw a box" },
   "overlayToolHighlight": { "message": "Highlight an area" },
+  "overlayAutoHide": {
+    "message": "Auto-hide emails, phone numbers, card numbers, IPs and tokens in the page text"
+  },
+  "overlayAutoHideDone": {
+    "message": "Covered $COUNT$ ($DETAIL$). Only the page text was checked, not text inside images. Click a cover to remove it.",
+    "placeholders": { "count": { "content": "$1" }, "detail": { "content": "$2" } }
+  },
+  "overlayAutoHideNone": {
+    "message": "No sensitive text found in the page text of this region. Text inside images is not checked."
+  },
+  "overlayAutoHideNoTypes": {
+    "message": "Auto-hide has no types turned on. Choose them in the settings."
+  },
   "overlayToolHide": { "message": "Hide an area" },
   "overlayToolText": { "message": "Add text" },
   "overlayToolStep": { "message": "Number the steps" },
@@ -189,6 +202,15 @@
   "optionsAction": { "message": "Default action" },
   "optionsActionDownload": { "message": "Download the image" },
   "optionsActionCopy": { "message": "Copy to the clipboard" },
+  "optionsAutoHide": { "message": "Auto-hide" },
+  "optionsAutoHideHint": {
+    "message": "What the Auto-hide button covers. Only the text of the page is checked, not text inside images. The search runs in the page and nothing is sent anywhere."
+  },
+  "autoHideEmail": { "message": "Email addresses" },
+  "autoHidePhone": { "message": "Phone numbers" },
+  "autoHideCard": { "message": "Card numbers" },
+  "autoHideIp": { "message": "IP addresses" },
+  "autoHideToken": { "message": "Tokens and keys" },
   "optionsActionHint": {
     "message": "Used by Enter, the keyboard shortcut and the popup. The toolbar buttons always do what they say."
   },

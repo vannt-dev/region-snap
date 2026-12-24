@@ -52,6 +52,7 @@ export const RUNTIME_FILES = Object.freeze([
   "ocr-offscreen.js",
   "qr-code.js",
   "annotations.js",
+  "sensitive.js",
   "schedule.js",
   "gif.js",
   "content.js",

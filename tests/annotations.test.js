@@ -440,3 +440,24 @@ test("a highlight is yellow unless another colour is chosen for it", () => {
   const fill = log.find(([, method]) => method === "set:fillStyle");
   assert.equal(fill[2], MARK_COLORS.yellow, "a highlight without a colour is drawn yellow");
 });
+
+test("an auto-hide cover becomes the same mosaic as a hidden area drawn by hand", () => {
+  const draw = (mark) => {
+    const log = [];
+    const createCanvas = (width, height) => ({
+      width,
+      height,
+      getContext: () => recordingContext(log, "scratch"),
+    });
+    annotations.drawMarks(recordingContext(log), { width: 800, height: 600 }, [mark], {
+      origin: { left: 100, top: 50 },
+      scale: { x: 2, y: 2 },
+      createCanvas,
+    });
+    return log;
+  };
+  const area = { tool: "hide", left: 200, top: 100, width: 140, height: 28 };
+  const byHand = draw(area);
+  assert.ok(byHand.some(([, method]) => method === "drawImage"));
+  assert.deepEqual(draw({ ...area, auto: true }), byHand);
+});

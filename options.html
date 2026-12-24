@@ -107,6 +107,34 @@
         </fieldset>
 
         <fieldset>
+          <legend data-i18n="optionsAutoHide">Auto-hide</legend>
+          <label>
+            <input type="checkbox" name="autoHideTypes" value="email" />
+            <span data-i18n="autoHideEmail">Email addresses</span>
+          </label>
+          <label>
+            <input type="checkbox" name="autoHideTypes" value="phone" />
+            <span data-i18n="autoHidePhone">Phone numbers</span>
+          </label>
+          <label>
+            <input type="checkbox" name="autoHideTypes" value="card" />
+            <span data-i18n="autoHideCard">Card numbers</span>
+          </label>
+          <label>
+            <input type="checkbox" name="autoHideTypes" value="ip" />
+            <span data-i18n="autoHideIp">IP addresses</span>
+          </label>
+          <label>
+            <input type="checkbox" name="autoHideTypes" value="token" />
+            <span data-i18n="autoHideToken">Tokens and keys</span>
+          </label>
+          <p class="hint" data-i18n="optionsAutoHideHint">
+            What the Auto-hide button covers. Only the text of the page is checked, not text inside
+            images. The search runs in the page and nothing is sent anywhere.
+          </p>
+        </fieldset>
+
+        <fieldset>
           <legend data-i18n="optionsDelay">Capture delay</legend>
           <label>
             <input type="radio" name="captureDelay" value="0" />

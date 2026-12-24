@@ -12,6 +12,7 @@ require("./desktop-ocr.test.js");
 require("./desktop-pin.test.js");
 require("./extension-ocr.test.js");
 require("./qr-code.test.js");
+require("./sensitive.test.js");
 require("./performance.test.js");
 require("./background.test.js");
 require("./store-zip.test.js");

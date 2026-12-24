@@ -644,6 +644,12 @@
   pointer-events: none !important;
 }
 
+/* With no tool held, an automatic cover can be clicked away. */
+#region-snap-root[data-tool="none"] .region-snap-hide[data-auto] {
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
 #region-snap-root .region-snap-tool,
 #region-snap-root .region-snap-undo {
   width: 28px !important;
@@ -879,6 +885,7 @@
 #region-snap-root[data-source="image"] .region-snap-scroll,
 #region-snap-root[data-source="image"] .region-snap-burst,
 #region-snap-root[data-source="image"] .region-snap-watch,
-#region-snap-root[data-source="image"] .region-snap-copy-text {
+#region-snap-root[data-source="image"] .region-snap-copy-text,
+#region-snap-root[data-source="image"] .region-snap-auto-hide {
   display: none !important;
 }

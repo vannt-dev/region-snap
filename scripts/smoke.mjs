@@ -71,9 +71,15 @@ try {
     return result;
   }
   const runtimeSources = await Promise.all(
-    ["shared.js", "geometry.js", "annotations.js", "schedule.js", "gif.js", "content.js"].map(
-      (file) => fs.readFile(path.join(DIST_DIR, file), "utf8"),
-    ),
+    [
+      "shared.js",
+      "geometry.js",
+      "annotations.js",
+      "sensitive.js",
+      "schedule.js",
+      "gif.js",
+      "content.js",
+    ].map((file) => fs.readFile(path.join(DIST_DIR, file), "utf8")),
   );
   const pngDataUrl =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHnOcQAAAAABJRU5ErkJggg==";
@@ -1474,6 +1480,103 @@ try {
   await targetPage.keyboard.press("Escape");
   await targetPage.locator("#region-snap-root").waitFor({ state: "detached" });
 
+  // Auto-hide covers sensitive page text in the region with hide marks the user can review:
+  // an email, a card number, a token, a field and an email that wraps onto two lines are
+  // covered; a date and an email outside the region are not.
+  await targetPage.evaluate((token) => {
+    const { document } = globalThis;
+    document.body.style.cssText = "margin: 0; padding: 0; background: #fff";
+    document.body.innerHTML = `
+      <div style="position: absolute; left: 40px; top: 40px; width: 600px; font: 16px/20px monospace">
+        <p style="margin: 0">Mail <span id="hide-email">jane.doe@example.com</span> today</p>
+        <p style="margin: 0">Card 4111 1111 1111 1111 on file</p>
+        <p style="margin: 0">Key ${token}</p>
+        <p style="margin: 0">Date <span id="hide-date">22/12/2026</span> stays</p>
+        <input value="a@b.co" style="display: block; width: 200px; height: 24px">
+        <div style="width: 80px; word-break: break-all">ab@example.org</div>
+      </div>
+      <div id="hide-clipped" style="position: absolute; left: 340px; top: 180px; width: 120px; overflow: hidden; white-space: nowrap; font: 16px/20px monospace">${token}</div>
+      <select id="hide-select" style="position: absolute; left: 340px; top: 220px; width: 240px"><option>me@example.com</option></select>
+      <p style="position: absolute; left: 40px; top: 400px; margin: 0">outside@example.com</p>
+      <p id="hide-edge" style="position: absolute; left: 600px; top: 260px; margin: 0; font: 16px/20px monospace">someone.with.a.long.name@example.com</p>`;
+    const shadow = document.createElement("div");
+    shadow.style.cssText = "position: absolute; left: 340px; top: 300px";
+    shadow.attachShadow({ mode: "open" }).append("shadow@example.com");
+    document.body.append(shadow);
+    globalThis.scrollTo(0, 0);
+  }, "ghp_a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2");
+  await selectArea({ x: 30, y: 30 }, { x: 700, y: 340 });
+  const autoCovers = targetPage.locator(".region-snap-hide[data-auto]");
+  await targetPage.locator(".region-snap-auto-hide").click();
+  await targetPage.locator(".region-snap-toast", { hasText: "overlayAutoHideDone" }).waitFor();
+  assert.equal(
+    await autoCovers.count(),
+    10,
+    "email, card, token, field, a wrapped email, a clipped token, a drop-down, shadow text and an email cut by the region's edge",
+  );
+  const emailBox = await targetPage.locator("#hide-email").boundingBox();
+  const coverBoxes = await autoCovers.evaluateAll((covers) =>
+    covers.map((cover) => cover.getBoundingClientRect().toJSON()),
+  );
+  const covering = (box) =>
+    coverBoxes.some(
+      (cover) =>
+        cover.left <= box.x &&
+        cover.top <= box.y &&
+        cover.right >= box.x + box.width &&
+        cover.bottom >= box.y + box.height,
+    );
+  assert.ok(covering(emailBox), "the email is covered whole");
+  assert.ok(
+    covering(await targetPage.locator("#hide-clipped").boundingBox()),
+    "the part of a clipped token that shows is covered",
+  );
+  assert.ok(covering(await targetPage.locator("#hide-select").boundingBox()), "the drop-down");
+  const edgeBox = await targetPage.locator("#hide-edge").boundingBox();
+  assert.ok(covering({ ...edgeBox, width: 700 - edgeBox.x }), "the email up to the region's edge");
+  const dateBox = await targetPage.locator("#hide-date").boundingBox();
+  const dateCentre = { x: dateBox.x + dateBox.width / 2, y: dateBox.y + dateBox.height / 2 };
+  assert.ok(
+    coverBoxes.every(
+      (cover) =>
+        dateCentre.x < cover.left ||
+        dateCentre.x > cover.right ||
+        dateCentre.y < cover.top ||
+        dateCentre.y > cover.bottom,
+    ),
+    "the date is not covered",
+  );
+  await targetPage.locator(".region-snap-auto-hide").click();
+  assert.equal(await autoCovers.count(), 10, "a second press adds no duplicate covers");
+  // With no tool held, a click on an automatic cover removes it.
+  await targetPage.mouse.click(emailBox.x + emailBox.width / 2, emailBox.y + emailBox.height / 2);
+  assert.equal(await autoCovers.count(), 9, "a click removes one automatic cover");
+  assert.equal(
+    await targetPage.locator('#region-snap-root[data-mode="locked"]').count(),
+    1,
+    "the region stays after removing a cover",
+  );
+  // A cover drawn by hand is still removed only by undo.
+  await targetPage.locator('.region-snap-tool[data-tool="hide"]').click();
+  await targetPage.mouse.move(400, 300);
+  await targetPage.mouse.down();
+  await targetPage.mouse.move(460, 330, { steps: 4 });
+  await targetPage.mouse.up();
+  assert.equal(await targetPage.locator(".region-snap-hide").count(), 10);
+  await targetPage.keyboard.press("Control+z");
+  assert.equal(await targetPage.locator(".region-snap-hide").count(), 9);
+  await targetPage.keyboard.press("Escape");
+  await targetPage.keyboard.press("Escape");
+  await targetPage.locator("#region-snap-root").waitFor({ state: "detached" });
+
+  // A region without sensitive text says so and adds nothing.
+  await selectArea({ x: 700, y: 450 }, { x: 900, y: 600 });
+  await targetPage.locator(".region-snap-auto-hide").click();
+  await targetPage.locator(".region-snap-toast", { hasText: "overlayAutoHideNone" }).waitFor();
+  assert.equal(await autoCovers.count(), 0);
+  await targetPage.keyboard.press("Escape");
+  await targetPage.locator("#region-snap-root").waitFor({ state: "detached" });
+
   // Text from image reads the pixels of the region, here a picture of text the page's own text
   // does not hold. The content script's request goes to the real service worker, which opens
   // the offscreen document and runs the bundled Tesseract on it.
@@ -1836,7 +1939,7 @@ try {
   assert.equal(await editorRoot.getAttribute("data-mode"), "locked");
   assert.equal(await editor.locator("#error-message").isHidden(), true);
   assert.equal(await editor.locator(".region-snap-size").innerText(), "1600 × 800");
-  for (const hidden of ["grip", "scroll", "burst", "watch", "handle"]) {
+  for (const hidden of ["grip", "scroll", "burst", "watch", "handle", "auto-hide"]) {
     assert.equal(await editor.locator(`.region-snap-${hidden}`).first().isHidden(), true, hidden);
   }
   const shown = await editor.locator(".stage__image").boundingBox();
@@ -2010,6 +2113,7 @@ try {
   await options.locator('input[name="framePadding"][value="48"]').check();
   await options.locator('input[name="frameRadius"][value="0"]').check();
   await options.locator('input[name="frameShadow"]').uncheck();
+  await options.locator('input[name="autoHideTypes"][value="card"]').uncheck();
   await options.locator('input[name="fileNamePrefix"]').fill("  my/shot?  ");
   await options.locator('input[name="fileNamePrefix"]').blur();
   await options.locator("#status", { hasText: /\S/ }).waitFor();
@@ -2018,6 +2122,7 @@ try {
     return stored.settings;
   });
   assert.deepEqual(storedSettings, {
+    autoHideTypes: ["email", "phone", "ip", "token"],
     burstCount: 10,
     burstInterval: 2,
     captureDelay: 5,
@@ -2038,6 +2143,14 @@ try {
   assert.equal(await options.locator('input[name="burstCount"][value="10"]').isChecked(), true);
   assert.equal(await options.locator('input[name="burstInterval"][value="2"]').isChecked(), true);
   assert.equal(await options.locator('input[name="watchLimit"][value="25"]').isChecked(), true);
+  assert.equal(
+    await options.locator('input[name="autoHideTypes"][value="card"]').isChecked(),
+    false,
+  );
+  assert.equal(
+    await options.locator('input[name="autoHideTypes"][value="email"]').isChecked(),
+    true,
+  );
   assert.equal(await options.locator('input[name="format"][value="webp"]').isChecked(), true);
   assert.equal(await options.locator('input[name="fileNamePrefix"]').inputValue(), "myshot");
   assert.equal(await options.locator('input[name="captureDelay"][value="5"]').isChecked(), true);
