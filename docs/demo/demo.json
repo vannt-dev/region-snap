@@ -1,0 +1,63 @@
+{
+  "name": "region-snap",
+  "page": "page.html",
+  "extension": "../../dist",
+  "also": ["gif"],
+  "steps": [
+    {
+      "name": "page",
+      "caption": {
+        "en": "A bug report needs a screenshot, not the customer's data",
+        "vi": "Báo lỗi cần ảnh chụp, không cần dữ liệu của khách"
+      },
+      "hold": 2.2
+    },
+    {
+      "name": "start",
+      "worker": "sendCommandToTab(tab, 'START_PICKING')",
+      "waitFor": "#region-snap-root",
+      "caption": { "en": "Alt+Shift+S starts Region Snap", "vi": "Alt+Shift+S để bật Region Snap" },
+      "hold": 1
+    },
+    {
+      "name": "lock the region",
+      "click": "#order",
+      "at": [280, 306],
+      "waitFor": "#region-snap-root[data-mode='locked']",
+      "caption": {
+        "en": "Point at any part of the page and click to lock it",
+        "vi": "Trỏ vào phần bất kỳ của trang, bấm để chốt vùng"
+      },
+      "hold": 1.6
+    },
+    {
+      "name": "hide personal data",
+      "click": ".region-snap-auto-hide",
+      "waitFor": ".region-snap-hide",
+      "zoom": 1.45,
+      "zoomOn": "#order",
+      "caption": {
+        "en": "One click hides emails, phones and card numbers",
+        "vi": "Một nút che email, số điện thoại, số thẻ"
+      },
+      "poster": true,
+      "hold": 2.6
+    },
+    {
+      "name": "capture",
+      "click": ".region-snap-capture",
+      "download": true,
+      "caption": {
+        "en": "Capture saves the picture to your computer",
+        "vi": "Chụp: ảnh được lưu vào máy"
+      },
+      "hold": 1.2
+    },
+    {
+      "name": "result",
+      "showDownload": true,
+      "caption": { "en": "Ready to share", "vi": "Sẵn sàng để gửi" },
+      "hold": 2.4
+    }
+  ]
+}

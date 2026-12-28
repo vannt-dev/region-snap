@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>Order 1042</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font:
+        16px/1.5 "Segoe UI",
+        Arial,
+        sans-serif;
+      color: #0f172a;
+      background: #eef2f7;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 48px;
+      background: #0f172a;
+      color: #fff;
+    }
+    header b {
+      font-size: 19px;
+    }
+    header span {
+      color: #94a3b8;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 560px 1fr;
+      gap: 28px;
+      padding: 96px 48px 40px;
+    }
+    section {
+      background: #fff;
+      border: 1px solid #dbe3ee;
+      border-radius: 14px;
+      padding: 24px 28px;
+    }
+    h1 {
+      margin: 0 0 14px;
+      font-size: 24px;
+    }
+    dl {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 9px 12px;
+      margin: 0;
+    }
+    dt {
+      color: #64748b;
+    }
+    dd {
+      margin: 0;
+      font-weight: 600;
+    }
+    .total {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    li {
+      margin: 9px 0;
+      color: #475569;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 0;
+    }
+  </style>
+  <header><b>Northwind Orders</b><span>Support desk</span></header>
+  <main>
+    <section id="order">
+      <h1>Order 1042</h1>
+      <dl>
+        <dt>Customer</dt>
+        <dd>Jamie Rivera</dd>
+        <dt>Email</dt>
+        <dd>jamie.rivera@example.com</dd>
+        <dt>Phone</dt>
+        <dd>+1 202 555 0143</dd>
+        <dt>Card</dt>
+        <dd>4111 1111 1111 1111</dd>
+        <dt>Status</dt>
+        <dd id="status">Payment failed twice</dd>
+      </dl>
+      <div class="total"><span>Total</span><span>$ 1,250.00</span></div>
+    </section>
+    <section>
+      <h1>Timeline</h1>
+      <ul>
+        <li>09:12 Order placed</li>
+        <li>09:13 Payment failed</li>
+        <li>09:20 Payment failed again</li>
+        <li>09:41 Ticket opened</li>
+      </ul>
+    </section>
+  </main>
+</html>
