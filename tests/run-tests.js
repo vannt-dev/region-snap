@@ -14,5 +14,6 @@ require("./extension-ocr.test.js");
 require("./qr-code.test.js");
 require("./sensitive.test.js");
 require("./performance.test.js");
+require("./overlay-style.test.js");
 require("./background.test.js");
 require("./store-zip.test.js");

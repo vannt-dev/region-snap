@@ -651,6 +651,7 @@
 }
 
 #region-snap-root .region-snap-tool,
+#region-snap-root .region-snap-auto-hide,
 #region-snap-root .region-snap-undo {
   width: 28px !important;
   padding: 0 !important;
@@ -660,6 +661,7 @@
 }
 
 #region-snap-root .region-snap-tool:hover,
+#region-snap-root .region-snap-auto-hide:hover,
 #region-snap-root .region-snap-undo:hover {
   background: #334155 !important;
 }
