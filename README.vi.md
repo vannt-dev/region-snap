@@ -10,6 +10,8 @@ Region Snap là công cụ chụp vùng riêng tư cho Chrome và Windows. Exten
 Các bản build chính thức được liệt kê tại [vannt-dev.github.io/official.html](https://vannt-dev.github.io/official.html);
 bản nào không có ở đó thì không phải do vannt-dev phát hành.
 
+![Chốt một vùng của trang, một nút che email, số điện thoại và số thẻ, rồi lưu ảnh chụp](docs/demo/region-snap.vi.gif)
+
 ## Tính năng
 
 - Chọn nhanh một phần tử bằng cách bấm chuột.

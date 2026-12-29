@@ -12,6 +12,8 @@ content, while the desktop app captures regions across multiple displays with mi
 Official builds are listed at [vannt-dev.github.io/official.html](https://vannt-dev.github.io/official.html);
 anything else is not published by vannt-dev.
 
+![A region of a page is locked, one click hides the email, phone and card number, and the capture is saved](docs/demo/region-snap.en.gif)
+
 ```mermaid
 flowchart TB
   subgraph ext ["Chrome extension"]

@@ -1,0 +1,11 @@
+{
+  "steps": "a456c6dca856f20975d7bda01a6cb6311b609a01c6f46abcbbcb27c4bdb20ec5",
+  "video": "region-snap.vi.webm",
+  "sha256": "6cf4fe987b8a4c045e343aa98d92260bbb9db1c1fb90c4454eceb89cf9e0fa20",
+  "also": {
+    "region-snap.vi.gif": "807eb33c8d2c5bba043763324922db39c9698bc2ca727b9a5ed0cceff15535df"
+  },
+  "browser": "161.0.8219.4",
+  "ci": true,
+  "masked": {}
+}
