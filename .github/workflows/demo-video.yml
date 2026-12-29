@@ -12,7 +12,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  STILLFRESH: npx --yes @vannt-dev/stillfresh@0.1.0
+  STILLFRESH: npx --yes @vannt-dev/stillfresh@0.1.1
   DEMO: docs/demo/demo.json
 jobs:
   play:
