@@ -1,0 +1,92 @@
+# On a pull request this plays the demo and says whether its video is still up to date.
+# Started by hand (Actions, demo video, Run workflow) it records the video again and pushes it to a
+# branch; the summary of the run has the link that opens the pull request. A pull request that a
+# workflow opens by itself would get no checks, so that last click is yours.
+name: demo video
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  STILLFRESH: npx --yes @vannt-dev/stillfresh@0.1.0
+  DEMO: docs/demo/demo.json
+jobs:
+  play:
+    # Systems draw text differently, so the video is recorded and checked on this one, and not on
+    # "latest", which changes by itself. After a change here, record again. It is Windows because an
+    # Ubuntu runner has no font for two symbols of the toolbar.
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      # What the demo shows has to be built before it is played.
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: $STILLFRESH browsers
+      - if: github.event_name == 'pull_request'
+        run: $STILLFRESH check "$DEMO"
+      - if: failure() && github.event_name == 'pull_request'
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          echo "Is the page meant to look like this now? Then start the workflow \"demo video\" on the branch \`$BRANCH\`: it records the video again." >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/changed"
+          cp -r "$(dirname "$DEMO")/.stillfresh/changed/." "$RUNNER_TEMP/changed" || true
+      - if: failure() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: changed-steps
+          path: ${{ runner.temp }}/changed
+          if-no-files-found: ignore
+      - if: github.event_name == 'workflow_dispatch'
+        run: |
+          $STILLFRESH record "$DEMO"
+          git add --all -- "$(dirname "$DEMO")"
+          git diff --cached --binary > "$RUNNER_TEMP/demo.patch"
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: demo-patch
+          path: ${{ runner.temp }}/demo.patch
+  # A job of its own: the one that runs the code of the repo and of its packages cannot write to it.
+  push:
+    needs: play
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: demo-patch
+          path: ${{ runner.temp }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          FROM: ${{ github.ref_name }}
+          BRANCH: demo-video/${{ github.run_number }}
+        run: |
+          if [ ! -s "$RUNNER_TEMP/demo.patch" ]; then
+            echo "The video is the same as the one on \`$FROM\`." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git apply --index "$RUNNER_TEMP/demo.patch"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit --quiet -m 'docs: record the demo video again'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$BRANCH"
+          echo "[Open the pull request]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$FROM...$BRANCH?expand=1) with the new video." >> "$GITHUB_STEP_SUMMARY"
